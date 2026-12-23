@@ -8,15 +8,15 @@
   const auto=menu.value==='auto';tier.textContent=auto?'当前 · '+names[n]:'';
   stamp=0;frames=slow=fast=0;
   if(current!==n){current=n;body.dataset.quality=n;
-   window.novaScale=[.56,.76,.94,1][n];window.novaDensity=[.32,.58,.85,1][n];window.novaFrame=[31,21,15,0][n];
+   window.novaScale=[.56,.76,.94,1][n];window.novaDensity=[.32,.58,.85,1][n];window.novaFrame=[1000/30,1000/40,1000/60,0][n];
    dispatchEvent(new Event('resolution'));
   }
  }
  function monitor(t){
   check=0;if(menu.value!=='auto'||document.hidden||!motion||player.open)return;
-  if(!stamp||inTransit){stamp=t;frames=0}
+  if(!stamp||inTransit){stamp=t;frames=0}else frames++;
   if(t-stamp>=2400){const fps=frames*1000/(t-stamp);stamp=t;frames=0;
-   slow=fps<26?slow+1:0;fast=fps>53?fast+1:0;
+   slow=fps<26?slow+1:0;fast=fps>53&&t<activeUntil?fast+1:0;
    if(slow>=2&&current>0)apply(current-1);
    else if(fast>=5&&current<baseline())apply(current+1);
   }

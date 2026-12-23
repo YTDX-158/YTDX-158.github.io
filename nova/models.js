@@ -8,7 +8,7 @@ function mountModels(){
  const coat=(color,metalness=.42,roughness=.26)=>new T.MeshStandardMaterial({color,metalness,roughness}),glow=color=>new T.MeshBasicMaterial({color});
  const shell=coat(0xe9f7ff,.32),alloy=coat(0x556789,.65),carbon=coat(0x090e26,.52),tangerine=coat(0xff6422,.2),screen=coat(0x061225,.66,.115),neon=glow(0x70faff),gold=glow(0xffb548);
  const mesh=(parent,geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m};
- const ballGeo=new T.SphereGeometry(1,40,24),boxGeo=new T.BoxGeometry(),ball=(g,m,x,y,z,w,h,d)=>{let a=mesh(g,ballGeo,m,x,y,z);a.scale.set(w,h,d);return a},block=(g,m,x,y,z,w,h,d)=>{let a=mesh(g,boxGeo,m,x,y,z);a.scale.set(w,h,d);return a},halo=(g,m,x,y,z,r,t)=>mesh(g,new T.TorusGeometry(r,t,10,64),m,x,y,z);
+ const ballGeo=new T.SphereGeometry(1,32,20),smallGeo=new T.SphereGeometry(1,16,10),planetGeo=new T.SphereGeometry(1,18,12),detailGeo=new T.SphereGeometry(1,48,32),boxGeo=new T.BoxGeometry(),ball=(g,m,x,y,z,w,h,d)=>{let a=mesh(g,Math.max(w,h,d)<.4?smallGeo:ballGeo,m,x,y,z);a.scale.set(w,h,d);return a},block=(g,m,x,y,z,w,h,d)=>{let a=mesh(g,boxGeo,m,x,y,z);a.scale.set(w,h,d);return a},halo=(g,m,x,y,z,r,t)=>mesh(g,new T.TorusGeometry(r,t,6,44),m,x,y,z);
  scene.add(new T.HemisphereLight(0xf2f7ff,0x384577,1.65));
  for(const [c,x,y,z,i] of [[0xffffff,-4,6,5,3.2],[0x62eaff,5,1,-2,5],[0xff843d,-3,0,-3,6]]){let l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}
  // 使用随站点提供的缩小原画作反射源，直射光在低画质和离线时仍能独立照明。
@@ -87,7 +87,8 @@ function mountModels(){
  };
  // 每部真片对应一颗旋转球体，空位继续由无交互的灰点表示。
  const survey=$('#survey'),planetSlots=new Map();let approach=0,lastPoints;
- const planets=films.map((f,i)=>{
+ let planets;
+ function makePlanet(f,i){
   const obj=group3(orbs),color=[0xffa338,0x4ac7ff,0xff76bc,0x6bffe0,0x9474ff][i%5];
   const mat=new T.ShaderMaterial({uniforms:{pigment:{value:new T.Color(color)},seed:{value:i*7.8},kind:{value:i%8}},vertexShader:`varying vec3 pos,n;void main(){pos=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`varying vec3 pos,n;uniform vec3 pigment;uniform float seed,kind;
@@ -105,19 +106,20 @@ function mountModels(){
     vec3 c=albedo*(.085+.94*max(0.,sunlight))+.22*pow(max(0.,dot(v,normalize(vec3(-.38,.4,.82)))),18.)+rim*mix(pigment,vec3(.65,.91,1.),.59);
     if(kind==4.)c+=vec3(1.,.31,.038)*(1.-smoothstep(.012,.108,abs(land)));
     gl_FragColor=vec4(c,1.);}`});
-  const globe=mesh(obj,ballGeo,mat,0,0,0);
+  const globe=mesh(obj,planetGeo,mat,0,0,0);
   if(f.detail||i%8===5){
    const hoop=halo(obj,i===0?gold:neon,0,0,0,1.38,.028);hoop.rotation.set(1.27,.3,.4);
    halo(obj,alloy,0,0,0,1.29,.018).rotation.copy(hoop.rotation);
   }
   if(i%8!==4)ball(obj,i%8===2?tangerine:alloy,1.32,.46,.12,i%8===2?.32:.12,i%8===2?.32:.12,i%8===2?.32:.12);
   return {obj,globe,f};
- });
+ }
  function resize(){renderer.setPixelRatio(Math.min(1.8,devicePixelRatio,2100/innerWidth)*(window.novaScale||1));renderer.setSize(innerWidth,innerHeight,false);cam.right=innerWidth;cam.bottom=-innerHeight;cam.top=0;cam.updateProjectionMatrix();wake()}
  function wake(){dirty=true;if(!raf)raf=requestAnimationFrame(draw)}
+ const tick=novaClock();
  function draw(now){raf=0;if(document.hidden||player.open)return;
-  if(!dirty&&motion&&now-prev<(window.novaFrame||0)){raf=requestAnimationFrame(draw);return}
-  let dt=Math.min((now-prev)*.001,.06);prev=now;if(motion)clock3+=dt;
+  if(!dirty&&motion&&!tick(now,novaInterval(now))){raf=requestAnimationFrame(draw);return}
+  let dt=Math.min((now-prev)*.001,.08);prev=now;if(motion)clock3+=dt;
   const lab=view==='lab'&&body.dataset.lab==='drone',map=view==='atlas';
   const docked=lab&&inspectShip,cruise=view==='home'&&!inTransit;
   robot.visible=lab?!inspectShip:bot.offsetWidth>0;ship.visible=(cruise&&optics.voyage===null)||docked;orbs.visible=map;
@@ -126,12 +128,16 @@ function mountModels(){
   for(const [i,craft] of escorts.entries()){
    const u=(age-13.75-i*.94)/(i?1.48:1.78);
    craft.visible=cruise&&motion&&u>=0&&u<1;
-   if(!craft.visible)continue;
-   const fly=u*1.68-.34,bank=Math.sin(u*Math.PI);
-   const y=(i?.29:.185)+.083*bank-(i?.17:.09)*fly;
-   craft.position.set(innerWidth*fly,-innerHeight*y,35+10*i);
-   craft.scale.setScalar(Math.min(innerWidth,innerHeight)*(i?.091:.052)*(.73+.44*bank));
-   craft.rotation.set(.32+bank*(i?1.03:.59),.28-.57*u,.08+.25*(u-.5));
+   // Both ships fly away from us. Project their positions and spans through
+   // the same depth so apparent speed and size diminish together.
+   const w=innerWidth,h=innerHeight,depth=1+(i?.53:.36)*u;
+   const q=u*(i?1.53:1.36)/depth,x=1.41*q-.205;
+   const bend=i?.058:.032,climb=i?.158:.102;
+   const y=(w/h<.9?.081:0)+(i?.321:.221)-climb*q+bend*Math.sin(q*Math.PI);
+   const pitch=Math.atan2((climb-bend*Math.PI*Math.cos(q*Math.PI))*h,1.41*w);
+   craft.position.set(w*x,-h*y,35+10*i);
+   craft.scale.setScalar(Math.min(w,h)*(i?.079:.049)/depth);
+   craft.rotation.set((i?.54:.43)+.23*Math.sin(q*Math.PI),.28+.38*q,pitch,'ZYX');
   }
   if(robot.visible){
    const rect=(lab?unit:bot).getBoundingClientRect(),x=rect.x+rect.width*.5,y=rect.y+rect.height*.5;
@@ -192,9 +198,10 @@ function mountModels(){
    const glide=a*1.32-.16,center=(phone?.48:.605)+.035*Math.sin((3.8-span)*1.32);
    const x=w*((move&&span>2?fromX:glide)*(1-near)+(debut?.68:center)*near);
    const y=h*(.196+.038*Math.cos(a*6.28)+near*(phone?.044:.103));
-   const scale=Math.min(w,h)*(.056+(phone?.176:.128)*near);
+   const distance=1+.24*(glide-.5);
+   const scale=Math.min(w,h)*(.05/distance+(phone?.149:.107)*near);
    if(motion&&!move)sound.passing(x/w);
-   ship.position.set(x,-y,10);ship.rotation.set(.71+.14*Math.sin(clock3*.4)+near*.23+bank,-.28+near*.46*Math.cos(span*1.16),.14+.13*near,'YXZ');ship.scale.setScalar(scale);
+   ship.position.set(x,-y,10);ship.rotation.set(.48+.1*Math.sin(clock3*.4)+near*.21+bank,.32+.19*glide-near*.54*Math.cos(span*1.16),Math.atan2(.239*h*Math.sin(a*6.28),1.32*w)+.16*near,'ZYX');ship.scale.setScalar(scale);
    const boost=.37+.27*(window.novaPower||0)+.07*Math.sin(clock3*15)+.2*near+.37*Math.sin(phase*Math.PI);
    vessel.pose(0,boost);
    if(near){
@@ -213,6 +220,7 @@ function mountModels(){
   }
   if(!cruise||!near){dust.visible=false;engineLight.intensity=0}
   if(map){
+   planets??=films.map(makePlanet);
    if(lastPoints!==points){lastPoints=points;planetSlots.clear();for(const p of points)if(p.film)planetSlots.set(p.film,p)}
    const r=sky.getBoundingClientRect(),close=body.classList.contains('surveying');
    approach=close?(motion?Math.min(1,approach+dt*2.1):1):0;
@@ -221,6 +229,7 @@ function mountModels(){
     const p=planetSlots.get(f),selected=f===group[idx];obj.visible=!!p&&(!close||selected);if(!obj.visible)continue;
     obj.position.set(r.x+p.x*(1-u)+r.width*.5*u,-r.y-p.y*(1-u)-r.height*.49*u,40);
     obj.scale.setScalar((innerWidth<700?11:16)*p.k*(selected?1.22:1)*(1-u)+Math.min(r.width,r.height)*.257*u);
+    globe.geometry=close?detailGeo:selected?ballGeo:planetGeo;
     globe.rotation.y=clock3*.31+(close?angle*1.5:0);obj.rotation.z=-.31+(close?tilt-.72:0);
    }
    if(!survey.hidden)survey.disabled=!group.length;

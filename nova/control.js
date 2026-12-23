@@ -14,8 +14,10 @@ if(typeof createSoundstage!=='function')$('#audio').hidden=$('#mixOn').hidden=tr
 if(!document.fullscreenEnabled)$('#full').hidden=true;
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#full').hidden=true}};
 document.onfullscreenchange=()=>{let b=$('#full');b.title=document.fullscreenElement?'退出全屏':'进入全屏';b.setAttribute('aria-label',b.title)};
-function artwork(f,lazy=false){const img=make('img','');img.alt='';img.draggable=false;img.loading=lazy?'lazy':'eager';img.src=poster(f);return img}
-function card(f,group,i,cls){const b=make('button',cls+(f.vertical?' portrait':'')),cap=make('span','caption');cap.append(make('strong','',f.title),make('time','',f.duration));b.append(artwork(f,cls==='file'),make('span','n',pad(all.indexOf(f)+1)),cap,make('span','icon','▶'));b.title=f.title;b.setAttribute('aria-label','播放 '+f.title);b.onclick=()=>play(group,i);b.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;const box=b.getBoundingClientRect();b.style.setProperty('--ry',(10*(e.clientX-box.left)/box.width-5)+'deg');b.style.setProperty('--rx',(5-10*(e.clientY-box.top)/box.height)+'deg')};return b}
+// Compact previews are optional. Unknown covers use the full poster directly.
+const previews=new Set(['emei-cover','haoyun-cover','kaiju-cover','shaonian-cover','mori-cover']);
+function artwork(f,lazy=false,compact=false){const img=make('img','');img.alt='';img.draggable=false;img.loading=lazy?'lazy':'eager';img.decoding='async';if(compact&&previews.has(f.cover)){img.onerror=()=>{img.onerror=null;img.src=poster(f)};img.src='nova/'+f.cover+'.webp'}else img.src=poster(f);return img}
+function card(f,group,i,cls){const b=make('button',cls+(f.vertical?' portrait':'')),cap=make('span','caption');cap.append(make('strong','',f.title),make('time','',f.duration));b.append(artwork(f,cls==='file',true),make('span','n',pad(all.indexOf(f)+1)),cap,make('span','icon','▶'));b.title=f.title;b.setAttribute('aria-label','播放 '+f.title);b.onclick=()=>play(group,i);b.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;const box=b.getBoundingClientRect();b.style.setProperty('--ry',(10*(e.clientX-box.left)/box.width-5)+'deg');b.style.setProperty('--rx',(5-10*(e.clientY-box.top)/box.height)+'deg')};return b}
 $('#total').textContent=pad(all.length);$('#quick').append(...films.slice(0,5).map((f,i)=>card(f,films,i,'quick')));
 const by=(f,k)=>k==='all'||(k==='tall')===!!f.vertical;
 function arrange(){const last=group[idx],q=$('#query').value.trim().toLowerCase(),found=(view==='atlas'?films:all).filter(f=>[f.title,f.type,f.credit,f.note].join(' ').toLowerCase().includes(q));group=found.filter(f=>by(f,filter));idx=Math.max(0,group.indexOf(last));
@@ -151,8 +153,8 @@ video.addEventListener('playing',()=>{if(!queue[current])return;watched.add(iden
 let points=[],bands=[],angle=.4,tilt=.72,dragSky=null,hold=false,sw=0,sh=0,span=0,orbitFrame=0,then=0,stalled=0;
 function starSize(){
  if(view!=='atlas')return;
- const r=sky.getBoundingClientRect(),d=Math.min(2,devicePixelRatio);
- sw=sky.clientWidth;sh=sky.clientHeight;span=Math.min(sw,sh*1.24)*magnify;
+ const r=sky.getBoundingClientRect(),d=Math.min(2,devicePixelRatio,1800/sky.clientWidth);
+ trackBands=null;sw=sky.clientWidth;sh=sky.clientHeight;span=Math.min(sw,sh*1.24)*magnify;
  paths.width=Math.round(sw*d);paths.height=Math.round(sh*d);pen.setTransform(d,0,0,d,0,0);
  const diameter=span*(points.length>12?.67:.92);
  optics.map=[(r.left+sw/2-diameter/2)/innerWidth,(r.top+sh/2-diameter/2)/innerHeight,diameter/innerWidth,diameter/innerHeight];
@@ -162,11 +164,21 @@ function project(r,a){
  const u=r*Math.cos(a),v=r*Math.sin(a),z=v*Math.sin(tilt),k=1/(1-z/4),y=v*Math.cos(tilt);
  return [sw*.5+span*k*(.974*u+.226*y),sh*.48+span*k*(.974*y-.226*u),k];
 }
+// Orbital tracks depend on the viewport and tilt, not the moving star angle.
+let tracks,trackTilt,trackSpan,trackBands;
 function plot(){if(!motion)dispatchEvent(new Event('position3d'));
  pen.clearRect(0,0,sw,sh);
- for(const radius of [...bands,.118,.129,.466]){
-  pen.beginPath();for(let i=0;i<=160;i++){const [x,y]=project(radius,i*Math.PI/80);pen.lineTo(x,y)}
-  pen.strokeStyle=bands.includes(radius)?'#81dfff9c':'#8ed6ff54';pen.lineWidth=bands.includes(radius)?1.15:.75;pen.setLineDash(bands.includes(radius)?[]:[2,5]);pen.stroke();
+ if(trackBands!==bands||trackTilt!==tilt||trackSpan!==span){
+  trackBands=bands;trackTilt=tilt;trackSpan=span;
+  tracks=[...bands,.118,.129,.466].map(radius=>{
+   const curve=new Path2D();
+   for(let i=0;i<=160;i++){const [x,y]=project(radius,i*Math.PI/80);curve.lineTo(x,y)}
+   return curve;
+  });
+ }
+ for(const [i,curve] of tracks.entries()){
+  const band=i<bands.length;
+  pen.strokeStyle=band?'#81dfff9c':'#8ed6ff54';pen.lineWidth=band?1.15:.75;pen.setLineDash(band?[]:[2,5]);pen.stroke(curve);
  }
  const active=group.length?points[idx]:null;
  if(active){pen.beginPath();pen.moveTo(sw/2,sh*.48);pen.lineTo(...project(active.radius,active.a+angle));pen.strokeStyle='#a5ffffbd';pen.setLineDash([4,6]);pen.stroke()}
@@ -176,7 +188,7 @@ function plot(){if(!motion)dispatchEvent(new Event('position3d'));
 }
 function orbit(now){
  orbitFrame=0;if(view!=='atlas'||player.open||document.hidden||!motion)return;
- if(!body.classList.contains('surveying')&&!dragSky&&!hold&&now>stalled&&now-then>31){angle+=Math.min(64,now-then)*.000054;plot();then=now}
+ if(!body.classList.contains('surveying')&&!dragSky&&!hold&&now>stalled&&now-then>Math.max(31,novaInterval(now))){angle+=Math.min(64,now-then)*.000054;plot();then=now}
  orbitFrame=requestAnimationFrame(orbit);
 }
 function resumeOrbit(){if(!orbitFrame&&view==='atlas')orbitFrame=requestAnimationFrame(orbit)}

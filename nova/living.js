@@ -184,12 +184,22 @@
  player.addEventListener('close',()=>{rest();schedule()});
  addEventListener('before-show',()=>{clearEvent();clearTimeout(snooze);clearTimeout(eventTimer);showMenu(false);wipe();halt()});
  // 只使用航站声音台的实际频谱，完全不读取正片图像或音轨。
- let energy=0;
- setInterval(()=>{
-  if(document.hidden||player.open)return;
-  const v=motion?sound.level?.()||0:0;
+ let energy=0,meterTimer;
+ function meter(){
+  const v=sound.level?.()||0;
   if(!v&&!energy)return;
   energy=v?energy*.54+v*.46:0;window.novaPower=energy;optics.energy=energy;
   body.style.setProperty('--energy',energy.toFixed(3));
- },66);
+ }
+ function syncMeter(){
+  clearInterval(meterTimer);
+  if(!document.hidden&&motion&&!player.open&&$('#audio').getAttribute('aria-pressed')==='true'){
+   meterTimer=setInterval(meter,66);
+  }else if(energy){
+   window.novaPower=energy=0;optics.energy=0;body.style.removeProperty('--energy');
+  }
+ }
+ new MutationObserver(syncMeter).observe($('#audio'),{attributes:true,attributeFilter:['aria-pressed']});
+ new MutationObserver(syncMeter).observe(player,{attributes:true,attributeFilter:['open']});
+ addEventListener('motionchange',syncMeter);document.addEventListener('visibilitychange',syncMeter);syncMeter();
 })();

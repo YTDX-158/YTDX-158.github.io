@@ -1,5 +1,28 @@
 // 视差、轨迹与穿越：GPU 在三维空间内投影粒子，同一条路径上做速度拉伸。
+// Keep the refresh monitor uncapped; only the individual renderers coast when idle.
+let activeUntil=performance.now()+5500;
+function renewScene(){activeUntil=performance.now()+5000}
+for(const type of ['pointermove','pointerdown','keydown','wheel','room','motionchange','parallax','resolution','visibilitychange'])
+ addEventListener(type,renewScene,{passive:true});
+function novaInterval(now,ambient=false){
+ const min=window.novaFrame??15,b=document.body;
+ if(b.classList.contains('outbound'))return min;
+ if(b.dataset.phenomenon)return ambient?Math.max(31,min):min;
+ if(now<activeUntil||b.classList.contains('tracking')||b.classList.contains('surveying'))return min;
+ return Math.max(min,ambient?50:1000/24);
+}
+// Carry fractional frame time across refreshes: a 120/165 Hz panel need not
+// wait an extra full refresh on every frame. Never catch up after a pause.
+function novaClock(){
+ let due=0,step=-1;
+ return (now,ms)=>{
+  if(step!==ms||now-due>ms){step=ms;due=now}
+  if(now+.55<due)return false;
+  due+=ms;return true;
+ };
+}
 const flight=(()=>{
+ const tick=novaClock();
  const $=s=>document.querySelector(s),canvas=$('#space'),root=document.documentElement;
  let gl,draw=null,stopped=false,run=0,t=0,speed=0,burst=0,last=0,x=0,y=0,tx=0,ty=0,down=false;
  const cursor=$('#cursor'),xy=$('#xy'),track=Array.from({length:10},(_,i)=>{const p=document.createElement('u');$('#trail').append(p);return {p,x:-100,y:-100}});
@@ -48,11 +71,11 @@ const flight=(()=>{
  addEventListener('pointermove',e=>{if(stopped||e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;tx=mx/innerWidth*2-1;ty=my/innerHeight*2-1;xy.textContent='X '+String(Math.round(mx)).padStart(4,'0')+'　Y '+String(Math.round(my)).padStart(4,'0');cursor.classList.toggle('hot',!!e.target.closest('button,a,input'));cursor.style.opacity=1});
  addEventListener('parallax',e=>{[tx,ty]=e.detail});
  document.addEventListener('pointerleave',()=>{cursor.style.opacity=0;tx=ty=0;mx=my=-100});
- const frame=now=>{if(stopped||document.hidden||$('#player').open){run=0;return}run=requestAnimationFrame(frame);if(now-last<(window.novaFrame||15))return;
- const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;speed+=dt*(.024+burst*1.85);burst=Math.max(0,burst-dt*1.35);
+ const frame=now=>{if(stopped||document.hidden||$('#player').open){run=0;return}run=requestAnimationFrame(frame);if(!tick(now,burst>.02?(window.novaFrame??15):novaInterval(now,true)))return;
+ const dt=Math.min(.08,(now-last)/1000);last=now;t+=dt;speed+=dt*(.024+burst*1.85);burst=Math.max(0,burst-dt*1.35);
  x+=(tx-x)*.072;y+=(ty-y)*.072;
  if(Math.abs(x-tx)+Math.abs(y-ty)>.0001){root.style.setProperty('--px',(-x*12).toFixed(2)+'px');root.style.setProperty('--py',(-y*9).toFixed(2)+'px')}
- if(mx>0||track[9].x>-90){let sx=mx,sy=my;for(let i=0;i<track.length;i++){let a=track[i];a.x+=(sx-a.x)*.44;a.y+=(sy-a.y)*.44;sx=a.x;sy=a.y;a.p.style.transform='translate3d('+sx+'px,'+sy+'px,0) scale('+(1-i*.09)+')';a.p.style.opacity=Math.min(.7,Math.hypot(mx-sx,my-sy)/40)}cursor.style.transform='translate3d('+track[0].x+'px,'+track[0].y+'px,0)'}
+ if(Math.abs(mx-track[9].x)+Math.abs(my-track[9].y)>.01||Math.abs(mx-track[0].x)+Math.abs(my-track[0].y)>.01){let sx=mx,sy=my;for(let i=0;i<track.length;i++){let a=track[i];a.x+=(sx-a.x)*.44;a.y+=(sy-a.y)*.44;sx=a.x;sy=a.y;a.p.style.transform='translate3d('+sx+'px,'+sy+'px,0) scale('+(1-i*.09)+')';a.p.style.opacity=Math.min(.7,Math.hypot(mx-sx,my-sy)/40)}cursor.style.transform='translate3d('+track[0].x+'px,'+track[0].y+'px,0)'}
  if(draw)draw();};
  const wake=()=>{if(!stopped&&!run)run=requestAnimationFrame(frame)};document.addEventListener('visibilitychange',wake);$('#player').addEventListener('close',wake);
  return {wake,warp:(v=1)=>{burst=v},pause:v=>{stopped=v;if(v){cancelAnimationFrame(run);run=0;burst=0;root.style.setProperty('--px','0px');root.style.setProperty('--py','0px')}else wake()}};

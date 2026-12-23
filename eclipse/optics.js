@@ -8,7 +8,7 @@ const optics=(()=>{
  const frag=`precision highp float;
  varying vec2 uv;uniform sampler2D sky;uniform vec4 rect;uniform vec2 visor,aim,ratio;uniform float t,focus,travel,flash,mode,gravity,energy,solar,burst;
  const vec3 ice=vec3(.16,.8,1.0),pink=vec3(.87,.26,1.0);
- uniform sampler2D hull,rotor;
+ uniform sampler2D hull,rotor;uniform float spinReady;
  uniform vec4 passage; // center.xy, full width, seconds; zero width disables the pass
  float helmet(vec2 q){
   // Both crops share a contour in the 16:9 source space, after head motion.
@@ -31,26 +31,25 @@ const optics=(()=>{
   float age=passage.w,gain=smoothstep(1.9,3.8,age)*(1.-smoothstep(19.5,22.,age));
   vec2 p=(uv-passage.xy)*vec2(1.,ratio.y*3.)/passage.z+.5;
   vec3 bg=skyColor*(1.-.24*gain);
-  float nearGlass=exp(-abs(p.x-.089)*6.)*gain;
+  float nearGlass=exp(-abs(p.x-.132)*6.)*gain;
   bg+=ice*glass*nearGlass*.36;
   if(p.y<0.||p.y>1.||p.x<-.43||p.x>1.)return bg;
   vec4 vessel=texture2D(hull,p);
-  if(p.x>.24&&p.x<.54){
-   float k=mod(floor(age*5.),16.);
-   float nextK=mod(k+1.,16.);
+  if(spinReady>.5&&p.x>.277&&p.x<.59){
+   float k=mod(floor(age*3.75),12.),nextK=mod(k+1.,12.);
    vec2 tile=vec2(mod(k,4.),floor(k*.25)),nextTile=vec2(mod(nextK,4.),floor(nextK*.25));
-   // Blender crop: 362 × 403 at x=290, from a 1209px-wide projection.
-   vec2 pixel=clamp(vec2((p.x*1209.-290.)/362.,p.y),.002,.998);
-   vec4 wheel=mix(texture2D(rotor,(tile+pixel)*.25),texture2D(rotor,(nextTile+pixel)*.25),fract(age*5.));
-   vessel=mix(vessel,wheel,smoothstep(.24,.267,p.x)*(1.-smoothstep(.506,.54,p.x)));
+   // Blender crop: 301 × 320 at x=265 from the 960px-wide projection.
+   vec2 pixel=clamp(vec2((p.x*960.-265.)/301.,p.y),.002,.998);
+   vec4 wheel=mix(texture2D(rotor,(tile+pixel)/vec2(4.,3.)),texture2D(rotor,(nextTile+pixel)/vec2(4.,3.)),fract(age*3.75));
+   vessel=mix(vessel,wheel,smoothstep(.277,.303,p.x)*(1.-smoothstep(.564,.59,p.x)));
   }
   float sweep=exp(-abs(p.x-.035*p.y-1.06+(age-5.)*.134)*20.);
   vec3 plate=vessel.rgb*vec3(.72,.83,1.)*(.81+.41*sweep+.17*(1.-p.y));
   plate+=vec3(.18,.34,.47)*sweep;
-  float heat=jet(p,vec2(.111,.653),.013)+jet(p,vec2(.059,.595),.012)+jet(p,vec2(.09,.481),.009)+jet(p,vec2(.09,.772),.008);
+  float heat=jet(p,vec2(.141,.635),.013)+jet(p,vec2(.105,.574),.012)+jet(p,vec2(.128,.455),.009)+jet(p,vec2(.132,.757),.008);
   vec3 aura=vec3(.09,.5,1.)*heat*(.66+.06*sin(age*16.)+.32*smoothstep(12.,17.,age));
-  aura+=vec3(1.,.085,.015)*(.16+.84*pow(max(0.,cos(age*5.)),16.))*(beacon(p,vec2(.565,.089))+beacon(p,vec2(.22,.258)));
-  aura+=ice*beacon(p,vec2(.908,.332))*(.5+.4*sin(age*7.));
+  aura+=vec3(1.,.085,.015)*(.16+.84*pow(max(0.,cos(age*5.)),16.))*(beacon(p,vec2(.603,.113))+beacon(p,vec2(.27,.234)));
+  aura+=ice*beacon(p,vec2(.874,.352))*(.5+.4*sin(age*7.));
   aura*=smoothstep(0.,.09,min(p.y,1.-p.y))*smoothstep(-.43,-.26,p.x)*(1.-smoothstep(.95,1.,p.x));
   return mix(bg,mix(bg,plate,vessel.a)+aura,gain*(1.-helmet(q)));
  }
@@ -103,8 +102,10 @@ const optics=(()=>{
   q-=mask*(aim*.012+drift*.56+vec2(.003*sin(32.*v.y+t),0.));
   vec3 col=texture2D(sky,q).rgb;
   if(q.y<0.)col=mix(col,texture2D(sky,vec2(.07+uv.x*.21,-q.y)).rgb,smoothstep(0.,.045,-q.y));
+  if(mask>0.){
   vec2 reflectUV=vec2(.18,.37)+lens*vec2(.11,.107)-aim*.057+vec2(.041*sin(.32*t),.019*cos(.39*t));
   col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56);
+  }
   // 四种光照使用同一份原画，亮度主要作用于轮廓亮部和地平线。
   vec3 sun=solar<.5?vec3(1.,.59,.29):solar<1.5?vec3(.55,.89,1.):solar<2.5?vec3(1.,.25,.13):vec3(.29,.47,1.);
   float warm=solar<.5?.8:solar<1.5?.08:solar<2.5?1.:.02;
@@ -116,10 +117,12 @@ const optics=(()=>{
   col+=sun*(.5*burst+energy*.12)*mask;
   if(solar>2.5)col*=vec3(.94,.94,1.05);
   if(passage.z>0.)col=transit(col,q,mask);
+  if(mask>0.){
   float line=abs(lens.y+.064*cos(lens.x*3.+t*.7)+.08*aim.y);
   float sweep=abs(fract((lens.x+lens.y*.32)*.21-t*.18)-.5);
   float beam=(.26+.8*focus+3.*travel)*(.04/(.04+line)+.5*exp(-sweep*44.));
   col+=mask*(ice*beam+pink*pow(sweep*2.,8.)*.22);
+  }
   float pulse=fract(t*.21+flash*.3);
   col+=ice*.085*exp(-abs(length(v)-pulse*.57)*180.)*(1.-pulse);
   col+=ice*mask*flash+.36*focus*mask*step(.85,fract(uv.y*212.));
@@ -170,22 +173,25 @@ const optics=(()=>{
    gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);attr.forEach(id=>gl.disableVertexAttribArray(id));
   };
  }
- let hullSet,loadingHull,uploaded=false,started=null;
+ let hullSet,rotors,loadingHull,loadingRing,uploaded=false,rotating=false,started=null;
+ async function frames(name){
+  const key=name+'Frames';
+  if(!window[key])await new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src='nova/'+name+'.js?v=p25';
+   const done=fn=>()=>{clearTimeout(timer);script.remove();fn()};
+   const timer=setTimeout(done(reject),30000);script.onload=done(resolve);script.onerror=done(reject);document.head.append(script);
+  });
+  const urls=window[key];delete window[key];
+  return Promise.all(urls.map(url=>{const img=new Image();img.src=url;return img.decode().then(()=>img)}));
+ }
  async function prepare(){
   if(!gl||!render||gl.isContextLost())throw Error('WebGL');
-  if(!loadingHull)loadingHull=(async()=>{
-   if(!window.voyagerFrames)await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src='nova/voyager.js?v=p24';
-    const done=fn=>()=>{clearTimeout(timer);script.remove();fn()};
-    const timer=setTimeout(done(reject),15000);script.onload=done(resolve);script.onerror=done(reject);document.head.append(script);
-   });
-   hullSet=await Promise.all(window.voyagerFrames.map(url=>{const img=new Image();img.src=url;return img.decode().then(()=>img)}));
-   delete window.voyagerFrames;
-  })().catch(e=>{loadingHull=null;throw e});
+  loadingHull??=frames('voyager').then(images=>{hullSet=images}).catch(e=>{loadingHull=null;throw e});
   await loadingHull;
-  // Direct visits can finish decoding the smaller ship before the sky.
-  const deadline=performance.now()+8000;
-  while(!ready&&!gl.isContextLost()&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,80));
+  // The static rings on the base render remain visible if the animation is late.
+  if(!navigator.connection?.saveData)loadingRing??=frames('centrifuge').then(images=>{rotors=images}).catch(()=>{loadingRing=null});
+  const deadline=performance.now()+16000;
+  while(!ready&&!gl.isContextLost()&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,90));
   if(!ready||gl.isContextLost())throw Error('Sky unavailable');
  }
  function material(unit){
@@ -197,15 +203,21 @@ const optics=(()=>{
  function transit(loc){
   if(started===null){gl.uniform4f(loc.passage,0,0,0,0);return}
   if(!uploaded){
-   const [base,first]=hullSet,w=first.width,h=first.height;
-   gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,base);
-   gl.activeTexture(gl.TEXTURE2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,4*w,4*h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-   for(let i=0;i<16;i++)gl.texSubImage2D(gl.TEXTURE_2D,0,i%4*w,Math.floor(i/4)*h,gl.RGBA,gl.UNSIGNED_BYTE,hullSet[i+1]);
+   gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,hullSet[0]);
    gl.activeTexture(gl.TEXTURE0);uploaded=true;
   }
-  const age=(performance.now()-started)/1000,u=(age-2.45)/18.25,aspect=innerHeight/innerWidth;
-  const width=Math.min(petite?1.78:1.06,aspect*1.59)*(.92+.08*Math.sin(Math.PI*u));
-  const x=u+(u-.5)*width*.99,y=(petite?.249:.319)-u*(petite?.039:.109)+.009*pitch;
+  if(rotors&&!rotating){
+   const {width:w,height:h}=rotors[0];
+   gl.activeTexture(gl.TEXTURE2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,4*w,3*h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   for(let i=0;i<12;i++)gl.texSubImage2D(gl.TEXTURE_2D,0,i%4*w,Math.floor(i/4)*h,gl.RGBA,gl.UNSIGNED_BYTE,rotors[i]);
+   gl.activeTexture(gl.TEXTURE0);rotating=true;
+  }
+  gl.uniform1f(loc.spinReady,+rotating);
+  // Project a straight outbound course. Depth changes both scale and screen velocity.
+  const age=(performance.now()-started)/1000,u=(age-2.2)/18.8,aspect=innerHeight/innerWidth;
+  const depth=1+.22*(u-.52),progress=u*1.106/depth;
+  const span=Math.min(petite?1.62:1.055,aspect*1.56),width=span/depth;
+  const x=progress+(progress-.5)*span*.93-.04,y=(petite?.26:.323)-progress*(petite?.05:.109)+.006*pitch;
   gl.uniform4f(loc.passage,x,y,width,age);
  }
  function setup(){
@@ -215,12 +227,12 @@ const optics=(()=>{
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)
   }
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode gravity energy solar burst hull rotor passage'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
+  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode gravity energy solar burst hull rotor passage spinReady'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
   const screenBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
   texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
   for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  uploaded=false;material(1);material(2);gl.activeTexture(gl.TEXTURE0);
+  uploaded=rotating=false;material(1);material(2);gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(loc.hull,1);gl.uniform1i(loc.rotor,2);
   const rocks=satellites();
   render=()=>{
@@ -243,19 +255,24 @@ const optics=(()=>{
   const x=(w-sw)*(petite?.63:narrow?.62:.54),y=petite?63:(h-sh)*(narrow?.30:.35)+.03*h;
   box=[x/w,y/h,sw/w,sh/h];center=petite?[.468,.38]:[.65,.365];
   const cx=x+sw*center[0],cy=y+sh*center[1];hot.style.left=cx+'px';hot.style.top=cy+'px';document.body.style.setProperty('--cx',cx+'px');document.body.style.setProperty('--cy',cy+'px');
-  const key=petite?'visor':'orbit';if(render&&src!==key){src=key;ready=false;delete canvas.dataset.ready;
+  const key=petite?'visor':w>1920?'wide':'orbit';if(render&&src!==key){src=key;ready=false;delete canvas.dataset.ready;
    const img=new Image();img.onload=()=>{if(key!==src)return;try{gl.bindTexture(gl.TEXTURE_2D,texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);ready=true;wake()}catch(err){console.warn(err.message)}};
    if(location.protocol==='file:'){
     // 本地双击时浏览器不允许文件纹理跨源上传，单独加载原图的无损字节封装。
-    const tag=document.createElement('script');tag.src='eclipse/'+key+'.js';tag.onload=()=>{img.src=window['local_'+key];delete window['local_'+key];tag.remove()};document.head.append(tag);
-   }else img.src='prism/'+key+'.webp';
+    const tag=document.createElement('script');const local=petite?'visor':'orbit';tag.src='eclipse/'+local+'.js';tag.onload=()=>{img.src=window['local_'+local];delete window['local_'+local];tag.remove()};document.head.append(tag);
+    }else{
+    const fallback=petite?'prism/visor.webp':'prism/orbit.webp';
+    img.onerror=()=>{img.onerror=null;if(key===src)img.src=fallback};
+    img.src=petite?'nova/arrival-m.webp':key==='wide'?fallback:'nova/arrival.webp';
+   }
   }
   wake();
  }
+ const tick=novaClock();
  function run(now){frame=0;if(!ready||!render||document.hidden||document.querySelector('dialog').open)return;
   if(!['home','atlas'].includes(document.body.dataset.view)&&!document.body.classList.contains('outbound'))return;
-  if(!frozen&&now-prev<(window.novaFrame||0)){wake();return}
-  const dt=Math.min(.05,(now-prev)*.001);prev=now;if(!frozen){phase+=dt;turn+=(tx-turn)*.082;pitch+=(ty-pitch)*.082;lock+=(Number(hot.matches(':hover,:focus-visible'))-lock)*.1;light=Math.max(0,light-dt*1.7)}
+  if(!frozen&&!tick(now,novaInterval(now))){wake();return}
+  const dt=Math.min(.075,(now-prev)*.001);prev=now;if(!frozen){phase+=dt;turn+=(tx-turn)*.082;pitch+=(ty-pitch)*.082;lock+=(Number(hot.matches(':hover,:focus-visible'))-lock)*.1;light=Math.max(0,light-dt*1.7)}
   render();if(!frozen)wake();
  }
  function wake(){if(!frame)frame=requestAnimationFrame(run)}
