@@ -1,159 +1,37 @@
 <!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#151613">
-  <meta name="description" content="仰天大笑的 AI 影像作品集。观看《天下峨眉》《少年英雄梦》和短剧作品，了解制作分工。">
-  <meta property="og:title" content="仰天大笑 · 影像作品集">
-  <meta property="og:description" content="AI 影像创作、剪辑与调色。">
-  <meta property="og:image" content="https://ytdx-158.github.io/stills/emei-hero.webp">
-  <title>仰天大笑 · 影像作品集</title>
-  <link rel="icon" href="stills/emei-cover.webp" type="image/webp">
-  <link rel="stylesheet" href="site.css">
-  <script src="player.js" defer></script>
-</head>
-<body>
-  <a class="skip" href="#main">跳到作品</a>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="brand" href="./">
-        <span class="brand-name">仰天大笑</span>
-        <span class="brand-role">AI 影像创作</span>
-      </a>
-      <nav aria-label="主导航">
-        <a href="#films">影像</a>
-        <a href="#tools">工具</a>
-        <a class="nav-github" href="https://github.com/YTDX-158">GitHub ↗</a>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main">
-    <section class="premiere" aria-labelledby="premiere-title">
-      <img class="premiere-image" src="stills/emei-hero.webp" alt="" width="1272" height="572" fetchpriority="high">
-      <div class="wrap premiere-inner">
-        <div class="premiere-copy">
-          <p class="premiere-award">米兰设计周三等奖</p>
-          <h1 id="premiere-title">天下峨眉</h1>
-          <p class="premiere-meta">AIGC 动画 <span aria-hidden="true">/</span> 3:00 <span aria-hidden="true">/</span> 剪辑与调色</p>
-          <div class="premiere-actions">
-            <a class="play-button" href="work/tianxia-emei.html#film" data-film="videos/tianxia_emei.mp4" data-title="天下峨眉" data-poster="stills/emei-cover.webp">
-              <span class="play-icon" aria-hidden="true"></span> 播放作品
-            </a>
-            <a class="hero-link" href="work/tianxia-emei.html">制作详情 <span aria-hidden="true">↗</span></a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="wrap films" id="films" aria-labelledby="films-title">
-      <div class="section-heading">
-        <h2 id="films-title">精选影像</h2>
-        <span>5 部作品</span>
-      </div>
-      <div class="feature-grid">
-        <article class="film">
-          <a class="cover cover-feature" href="work/tianxia-emei.html" aria-label="查看《天下峨眉》">
-            <img src="stills/emei-cover.webp" alt="" width="960" height="432" loading="lazy">
-            <span class="cover-action" aria-hidden="true">↗</span>
-            <span class="duration" aria-hidden="true">3:00</span>
-          </a>
-          <h3><a href="work/tianxia-emei.html">天下峨眉</a></h3>
-          <p>AIGC 动画 · 团队创作 · 剪辑与调色</p>
-        </article>
-        <article class="film">
-          <a class="cover cover-feature" href="work/shaonian-yingxiongmeng.html" aria-label="查看《少年英雄梦》">
-            <img src="stills/shaonian-cover.webp" alt="" width="960" height="540" loading="lazy">
-            <span class="cover-action" aria-hidden="true">↗</span>
-            <span class="duration" aria-hidden="true">0:59</span>
-          </a>
-          <h3><a href="work/shaonian-yingxiongmeng.html">少年英雄梦</a></h3>
-          <p>叙事短片 · 从剧本到成片独立完成</p>
-        </article>
-      </div>
-
-      <div class="section-heading shorts-heading">
-        <h3>短剧实践</h3>
-      </div>
-      <div class="shorts-grid">
-        <article class="film short">
-          <a class="cover cover-short crop-portrait" href="videos/haoyun_wangfei.mp4" data-film="videos/haoyun_wangfei.mp4" data-title="好孕王妃" data-poster="stills/haoyun-cover.webp" data-portrait aria-label="播放《好孕王妃》">
-            <img src="stills/haoyun-cover.webp" alt="" width="450" height="784" loading="lazy">
-            <span class="cover-action" aria-hidden="true"><span class="play-icon"></span></span>
-            <span class="duration" aria-hidden="true">2:43</span>
-          </a>
-          <div class="short-copy">
-            <h4>好孕王妃</h4>
-            <p>AI 漫剧 · 小组协作 · 竖屏</p>
-          </div>
-        </article>
-        <article class="film short">
-          <a class="cover cover-short crop-portrait crop-kaiju" href="videos/kaiju_jiu_jiaozhen.mp4" data-film="videos/kaiju_jiu_jiaozhen.mp4" data-title="开局就较真,对面被我吓到报警!" data-poster="stills/kaiju-cover.webp" data-portrait aria-label="播放《开局就较真,对面被我吓到报警!》">
-            <img src="stills/kaiju-cover.webp" alt="" width="450" height="800" loading="lazy">
-            <span class="cover-action" aria-hidden="true"><span class="play-icon"></span></span>
-            <span class="duration" aria-hidden="true">1:08</span>
-          </a>
-          <div class="short-copy">
-            <h4>开局就较真,对面被我吓到报警!</h4>
-            <p>竖屏短剧</p>
-          </div>
-        </article>
-        <article class="film short">
-          <a class="cover cover-short" href="videos/mori_huihuan_ep1.mp4" data-film="videos/mori_huihuan_ep1.mp4" data-title="末日回环 · 第 1 集" data-poster="stills/mori-cover.webp" aria-label="播放《末日回环》第 1 集">
-            <img src="stills/mori-cover.webp" alt="" width="880" height="396" loading="lazy">
-            <span class="cover-action" aria-hidden="true"><span class="play-icon"></span></span>
-            <span class="duration" aria-hidden="true">0:51</span>
-          </a>
-          <div class="short-copy">
-            <h4>末日回环 <span class="episode">第 1 集</span></h4>
-            <p>AI 短剧 · 团队 6 人 · 剪辑</p>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <section class="tool-band" id="tools" aria-labelledby="tools-title">
-      <div class="wrap">
-        <div class="section-heading"><h2 id="tools-title">工具项目</h2></div>
-        <article class="tool-row">
-          <h3>ClaudeNeko</h3>
-          <p>为 Claude Code CLI 开发的本地对话界面，支持媒体库、附件读取、内置终端、多模型后端和手机远程访问。</p>
-          <div class="tool-links">
-            <a href="https://github.com/YTDX-158/ClaudeNeko">源码 ↗</a>
-            <a href="https://github.com/YTDX-158/ClaudeNeko/releases">下载 ↗</a>
-          </div>
-        </article>
-        <article class="tool-row">
-          <h3>ClaudeInstall</h3>
-          <p>独立开发的开源一键部署工具，已发布 v0.4.4。</p>
-          <div class="tool-links">
-            <a href="https://github.com/YTDX-158/ClaudeInstall">源码 ↗</a>
-          </div>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <div>
-        <p><strong>仰天大笑</strong> · YTDX-158</p>
-        <p>成都理工大学工程技术学院 · 数字媒体艺术 · 2027 届</p>
-      </div>
-      <a href="https://github.com/YTDX-158">GitHub ↗</a>
-    </div>
-  </footer>
-
-  <dialog class="screening" aria-labelledby="screening-title">
-    <div class="screening-header">
-      <h2 id="screening-title"></h2>
-      <form method="dialog">
-        <button class="close-button" type="submit" aria-label="关闭播放器" title="关闭播放器" autofocus>×</button>
-      </form>
-    </div>
-    <video controls playsinline preload="none"></video>
-    <p class="screening-error" hidden>视频加载失败。<a href="./">直接打开视频 ↗</a></p>
-  </dialog>
-</body>
-</html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#040814">
+<meta name="description" content="仰天大笑的 AI 影像作品集。观看《天下峨眉》《少年英雄梦》和短剧作品，了解剪辑、调色与制作分工。">
+<link rel="canonical" href="https://ytdx-158.github.io/">
+<meta property="og:title" content="仰天大笑 · 影像作品集 | 新星航站">
+<meta property="og:description" content="走进新星航站，探索 AI 影像、剪辑与调色作品。">
+<meta property="og:url" content="https://ytdx-158.github.io/">
+<meta property="og:image" content="https://ytdx-158.github.io/prism/orbit.webp">
+<link rel="icon" href="prism/visor.webp" type="image/webp">
+<title>YTDX / 仰天大笑 · 新星航站</title>
+<link rel="stylesheet" href="prism/deck.css"><link rel="stylesheet" href="eclipse/gate.css"><link rel="stylesheet" href="nova/nova.css"></head>
+<body data-view="home">
+<div class="world" aria-hidden="true"><picture id="orbit"><source media="(max-aspect-ratio:4/5)" srcset="prism/visor.webp"><img class="scene" src="prism/orbit.webp" fetchpriority="high" alt=""></picture><img class="scene" id="bay" alt="" src="prism/bay.webp" fetchpriority="low"><canvas id="lens"></canvas><div id="hangar"></div><div class="shade"></div><canvas id="space"></canvas><div class="scan"></div><div class="sight"><i></i><b></b><em></em></div><div id="trail"></div></div>
+<canvas id="models" aria-hidden="true"></canvas><div id="comets" aria-hidden="true"></div><header><button class="brand" data-go="home" aria-label="返回主界面"><i>Y</i> YTDX</button><nav aria-label="空间导航"><button data-go="home">主界面</button><button data-go="reel">放映舱</button><button data-go="atlas">星图</button><button data-go="matrix">矩阵</button><button data-go="index">索引</button><button data-go="lab">实验室</button><button data-go="bio">关于我</button></nav><div class="toggles"><button id="spectrum" title="切换光谱" aria-label="切换光谱"><i></i></button><button id="audio" aria-label="开启音效" title="开启音效" aria-pressed="false"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>OFF</b></button><button id="motion" title="暂停动效" aria-label="暂停动效">Ⅱ</button><button id="full" aria-label="进入全屏" title="进入全屏"><i></i></button></div></header>
+<main><section id="home" class="screen" aria-label="主界面"><button id="beacon" data-go="atlas" aria-label="从面罩进入作品星图"><i></i><span>探索星图　↗</span></button><button id="skiff" aria-label="追踪巡航飞船"></button><button class="matrixLink" data-go="matrix"><i>◇</i> 全息矩阵 <span>↗</span></button><div class="intro"><div class="signal"><span></span> NOVA　/　VISUAL ARCHIVE <i></i> 2026</div><h1><span class="word" data-type="YTDX">YTDX</span><span class="cn">仰天大笑</span></h1><p class="role">AI 影像创作 <b>/</b> 剪辑 <b>/</b> 调色</p><div class="actions"><button data-go="reel" class="start">进入放映舱 <strong>»</strong></button><button id="lucky" class="glass"><span>▶</span> 随机放映</button></div></div>
+<div class="telemetry" aria-hidden="true"><div>◈　NOVA　/　06</div><span>ORBITAL LINK</span><div class="meters"></div><output id="xy">X 0000　Y 0000</output></div>
+<div class="dock"><div class="docktitle"><h2>精选直达 <span>QUICK PLAY</span></h2><div></div><button data-go="index">全部作品 <b id="total"></b>　↗</button></div><div id="quick"></div></div></section>
+<section id="reel" class="screen" aria-label="放映舱" hidden><div class="reelTop"><h2>放映舱 <small>ORBITAL CINEMA</small></h2><div class="select"></div></div><div id="turntable"><div id="ring"></div></div><div class="control"><div class="step"><button id="prior" aria-label="上一部">‹</button><span id="step"></span><button id="after" aria-label="下一部">›</button></div><h3 id="name" aria-live="polite"></h3><p id="info"></p><button class="start" id="watch">▶　播放影片</button><button class="return" data-go="index">切换到作品索引 ↗</button></div></section>
+<section id="index" class="screen" aria-label="作品索引" hidden><div class="idxHead"><div class="idxLine"><h2>作品索引 <small>FILM INDEX</small></h2><input type="search" id="query" aria-label="搜索片名或分工" placeholder="搜索片名 / 分工"></div><div class="idxLine"><div class="select"></div><button data-go="reel">返回放映舱　↗</button></div></div><div id="files"></div><p id="empty" hidden>未找到匹配作品。<button id="reset">重置筛选</button></p></section>
+<section id="atlas" class="screen" hidden aria-label="作品星图">
+ <div class="reelTop"><h2>作品星图 <small>STELLAR ATLAS</small></h2><div class="select"></div></div>
+ <div id="universe"><div id="sky" aria-label="拖动旋转星图，点击星点选片"><canvas id="paths" aria-hidden="true"></canvas><div id="stars"></div><button aria-label="黑洞 · 事件视界" id="core"></button></div>
+ <aside id="inspect"><div class="readout"><span id="sector"></span><span id="seen"></span></div><button id="lensPlay" aria-label="点播放映"><img alt=""><span>▶</span></button><div class="summary"><h3 id="pick" aria-live="polite"></h3><p id="desc"></p><div class="step"><button id="west" aria-label="上一颗星">‹</button><button id="launch" class="start">播放影片</button><button id="east" aria-label="下一颗星">›</button></div></div></aside></div>
+ <div id="zoom"><button id="less" aria-label="缩小星图">−</button><button id="resetSky">100%</button><button id="more" aria-label="放大星图">＋</button></div><div id="guide">拖动星图旋转　/　点亮星点选片</div></section>
+<section id="matrix" class="screen" hidden aria-label="全息矩阵">
+ <div class="reelTop"><h2>全息矩阵 <small>HOLO GRID</small></h2><div id="modes"><button data-layout="wall">矩阵</button><button data-layout="circle">环绕</button><button data-layout="burst">爆散</button><button data-layout="type">聚合</button></div></div>
+ <div id="vault"><div id="tiles"></div></div>
+ <div id="program"><button id="mBack" aria-label="上一部">‹</button><button id="mPlay"><b></b><span></span></button><button id="mNext" aria-label="下一部">›</button><button id="tease" aria-pressed="false">动态预览</button></div>
+ </section>
+ <section id="lab" class="screen" hidden aria-label="创作实验室"><div class="reelTop"><h2>创作实验室 <small>YTDX LAB</small></h2><div id="labtabs"><button data-lab="drone">飞行器</button><button data-lab="film">制作档案</button><button data-lab="sound">声音台</button></div></div>
+ <div id="labstage"><div id="hang"><div id="unit" tabindex="0" aria-label="左右拖动或用方向键旋转飞行器"></div><div class="spec"><div class="signal">YTDX　/　UNIT 01</div><h2>小仰 <small>YA–01</small></h2><p>航站引导员</p><p>拖动旋转，查看机体细节。</p><button id="wire">线框视图</button><button id="explode">展开部件</button><button id="spin">复位</button></div></div>
+ <div id="mixer" hidden><div class="signal">SOUND　/　01</div><h2>航站声音台</h2><p>开启声音后，调出自己的太空氛围。</p><div id="levels"></div><div id="keys"></div><button id="mixOn" class="start">开启音效</button></div></div></section>
+<section id="bio" class="screen" hidden aria-label="关于我"><div class="bioBox"><div class="signal"><span></span> CREATOR PROFILE</div><h2>仰天大笑</h2><p>AI 影像创作、剪辑与调色<br>成都理工大学工程技术学院　数字媒体艺术 · 2027 届</p><a class="github" href="https://github.com/YTDX-158" target="_blank" rel="noopener">YTDX-158　/　GitHub　↗</a><section id="studio" aria-label="创作档案"><div class="signal">制作档案　/　PROCESS</div><div id="cases"></div><div id="frames"><img alt=""><img alt=""><input id="wipe" type="range" min="0" max="100" value="50" aria-label="左右对照两张成片剧照"><i></i></div><div class="readout"><span>成片剧照　/　拖动对照</span><button id="casePlay">播放成片　▶</button></div><p id="process"></p></section><h3 id="tools">工具项目</h3><article><b>ClaudeNeko</b><span>本地对话界面</span><a href="https://github.com/YTDX-158/ClaudeNeko" target="_blank" rel="noopener">源码 ↗</a><a href="https://github.com/YTDX-158/ClaudeNeko/releases" target="_blank" rel="noopener">下载 ↗</a></article><article><b>ClaudeInstall</b><span>开源一键部署工具</span><a href="https://github.com/YTDX-158/ClaudeInstall" target="_blank" rel="noopener">源码 ↗</a></article><button class="start" data-go="reel">进入放映舱　»</button></div></section></main>
+<button id="guideBot" aria-label="小仰 · 航站向导"><span>YA–01</span></button><aside id="coach" hidden><button id="dismiss" aria-label="收起向导">×</button><b>小仰　/　YA–01</b><p></p><button id="lead"></button></aside><div id="shards" aria-hidden="true"></div><footer><span class="status"><i></i> SYSTEM ONLINE</span><span id="tips">滚轮进入放映舱　↓</span><span>SYS. 06　/　<span id="clock"></span></span></footer>
+<dialog id="player" aria-labelledby="title"><div class="screenbar"><span class="signal">▶　NOW PLAYING</span><button aria-label="关闭播放器" id="close" autofocus>×</button></div><video controls playsinline preload="none"></video><div id="error" hidden>暂时无法播放，<a>直接打开片源 ↗</a></div><div class="metadata"><h2 id="title"></h2><p id="credits"></p><p id="notes"></p></div><div class="playnav"><button id="prev">← 上一部</button><a id="details" target="_blank" rel="noopener">制作详情 ↗</a><button id="next">下一部 →</button></div></dialog>
+<div id="transit" hidden><div id="iris"></div><span id="course"></span><button id="skip">跳过穿越　»</button></div><div id="notice" role="status"></div><div id="jump" aria-hidden="true"></div><div id="cursor" aria-hidden="true"></div>
+<script src="films.js"></script><script src="prism/gsap.min.js"></script><script src="prism/flight.js"></script><script src="eclipse/optics.js"></script><script src="nova/three.js"></script><script src="nova/control.js"></script><script src="nova/models.js"></script><script src="nova/station.js"></script></body></html>

@@ -1,0 +1,98 @@
+/* E 版沿用放映站的排版和播放器，增加独立的光学层与星图。 */
+nav{gap:clamp(20px,3vw,72px)}
+#lens{display:none;position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+body:is([data-view=home],[data-view=atlas]) #lens[data-ready]{display:block}
+body[data-view=home] #lens{mask:linear-gradient(transparent,#000 6%,#000 96%,transparent)}
+body[data-view=atlas] #orbit{display:none}
+body[data-view=atlas] .world{background:radial-gradient(ellipse at 32% 50%,#22739a,#081235 24%,#030512 72%)}
+body[data-view=atlas] #lens{mix-blend-mode:screen}
+body[data-view=atlas] .shade{background:linear-gradient(#00071580,transparent 23%,transparent 78%,#000715b8)}
+body[data-view=atlas] .world{background:radial-gradient(ellipse at 28% 50%,#0b2552,transparent 46%),radial-gradient(ellipse at 72% 78%,#2d1346,transparent 50%),#020512}
+body[data-color='1']{--ice:#ffd391;--tone:171deg}body[data-color='2']{--ice:#92ffbf;--tone:-49deg}
+body:is([data-color='1'],[data-color='2']) :is(.world,.start,.word,#paths,#iris){filter:hue-rotate(var(--tone))}
+#spectrum i{width:17px;height:17px;border-radius:50%;background:conic-gradient(#89fcff,#8381ff,#fa61e0,#ffcc82,#89fcff);mask:radial-gradient(transparent 42%,#000 46%)}
+#notice{position:fixed;z-index:10;top:calc(var(--head) + var(--tag) + 10px);right:4%;color:var(--ice);background:#040c22ef;border-left:2px solid;padding:10px 16px;font-size:13px;pointer-events:none}
+#notice:empty{display:none}
+#beacon{position:fixed;transform:translate(-50%,-50%);width:clamp(68px,9vw,178px);aspect-ratio:1;display:grid;place-items:center;color:var(--ice);border-radius:50%;text-shadow:0 1px 4px #040718}
+#beacon i,#beacon i:before,#beacon i:after{position:absolute;border-radius:50%;inset:22%;border:1px solid #aaf7ff91;box-shadow:0 0 12px #3bdfff85,inset 0 0 12px #3cf3ff59;animation:ping 2.9s infinite}
+#beacon i:before,#beacon i:after{content:'';inset:-26%;animation:spin 11s linear infinite;border:2px dashed currentColor;mask:repeating-conic-gradient(black 0 19deg,transparent 20deg 60deg)}
+#beacon i:after{inset:39%;background:#fff;box-shadow:0 0 15px 4px var(--ice);mask:none}
+@keyframes ping{50%{scale:1.18;opacity:.75}}
+#beacon span{position:absolute;top:88%;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(95deg,#011628ec,#0b0e2dc9);border:1px solid var(--edge);padding:6px 15px;font-size:clamp(12px,1vw,18px);letter-spacing:.14em;transition:.3s}
+#beacon:hover span{background:var(--ice);color:#050a22;text-shadow:none;letter-spacing:.22em}
+#beacon:hover i{border-color:white;scale:1.22}
+body.outbound .shade,body.outbound .sight{opacity:0;transition:opacity .38s}
+body.outbound #lens{mask:none}
+body.outbound .world:not(:has(#lens[data-ready])) #orbit img{transform-origin:var(--cx) var(--cy);transform:scale(4);transition:transform .9s ease-in}
+#transit{position:fixed;inset:0;z-index:20;display:grid;place-items:center;isolation:isolate}
+#iris{position:absolute;width:240vmax;height:240vmax;border-radius:50%;background:radial-gradient(white 0%,#b4fbff 24%,#239fff50 55%,transparent 70%);z-index:-1}
+#course{position:absolute;bottom:16%;font:600 13px Orbit;letter-spacing:.36em;text-shadow:0 0 12px #02081a}
+#skip{position:absolute;right:5%;bottom:6%;padding:10px 18px;border:1px solid var(--edge);background:#041024ad}
+#atlas{display:flex;flex-direction:column;isolation:isolate}
+#atlas .reelTop{flex:none;position:relative;height:12%;min-height:50px;z-index:3}
+#universe{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) min(29vw,490px);align-items:center;gap:2vw}
+#sky{position:relative;height:100%;cursor:grab;touch-action:none;min-height:0}
+#sky:active{cursor:grabbing}
+#paths,#stars{position:absolute;inset:0;height:100%;width:100%}
+.starNode{position:absolute;left:0;top:0;display:grid;place-items:center;width:54px;height:54px;touch-action:none}
+.starNode b{display:grid;place-items:center;width:37px;height:37px;color:#dcfaff;background:#0c2043ee;border:1px solid #85e6ffb0;border-radius:50%;font:600 12px Orbit;box-shadow:0 0 18px #3ab7ffa8,inset 0 0 10px #36dfff42;transition:background .2s}
+.starNode b:after{content:'';position:absolute;inset:3%;border-radius:50%;border:1px solid #74f9ff8c;mask:repeating-conic-gradient(#000 0 65deg,transparent 66deg 94deg);animation:spin 16s linear infinite}
+.starNode span{position:absolute;font-size:13px;left:50%;top:102%;width:max-content;max-width:clamp(90px,10vw,198px);transform:translateX(-50%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#030820cb;padding:3px 7px;pointer-events:none}
+.starNode.lit b{color:#ffd583;border-color:currentColor;box-shadow:0 0 15px #ffce51}
+.starNode:is(:hover,[aria-pressed=true]) b{color:#051627;background:var(--ice);box-shadow:0 0 28px 4px #41fffcc9}
+.starNode[aria-pressed=true] b:after{border:2px solid white;animation-duration:4s}
+.dense .starNode{width:clamp(28px,3.25vw,48px);height:clamp(28px,3.25vw,48px)}
+.dense .starNode b{width:72%;height:72%;font:12px var(--mono)}
+.dense .starNode:not(:hover) span{display:none}
+#inspect{position:relative;padding:clamp(16px,1.6vw,32px);border:1px solid var(--edge);background:linear-gradient(160deg,#12315a9e,#081228e3 50%,#28134073);box-shadow:inset 0 0 24px #55faff11;backdrop-filter:blur(12px)}
+#inspect:before,#inspect:after{content:'';position:absolute;inset:-1px auto auto -1px;width:19%;height:5px;background:var(--ice);box-shadow:0 0 16px #30dbff}
+#inspect:after{inset:auto -1px -1px auto;height:2px}
+.readout{display:flex;justify-content:space-between;gap:5px;align-items:center;color:var(--ice);font:13px var(--mono);letter-spacing:.08em}
+#lensPlay{display:grid;place-items:center;position:relative;margin:2.4vh 0;width:100%;height:min(32vh,17vw);overflow:hidden;background:#040b1d}
+#lensPlay img{position:absolute;width:100%;height:100%;object-fit:cover}
+#lensPlay.portrait img{object-fit:contain}
+#lensPlay span{z-index:1;display:grid;place-items:center;border:1px solid #d3ffff96;width:45px;height:45px;border-radius:50%;background:#04071983}
+#pick{font-size:clamp(19px,1.8vw,34px);line-height:1.34;text-wrap:balance}
+#desc{color:#b4cbe4;font:14px/1.8 var(--mono);margin:9px 0 22px}
+#inspect .step{gap:10px;margin:0;justify-content:space-between}
+#inspect .step .start{border-radius:0;font:700 15px sans-serif;flex:1;padding:0;height:42px;color:#071827}
+#guide{height:6%;color:#ade3ff;font-size:13px;letter-spacing:.14em;text-align:center;width:64%}
+#studio{margin-bottom:40px;max-width:620px}
+#cases{display:flex;gap:24px;margin:16px 0}
+#cases button{padding-block:6px;border-bottom:2px solid transparent}
+#cases [aria-pressed=true]{color:var(--ice);border-color:currentColor}
+#frames{position:relative;aspect-ratio:2;overflow:hidden;border:1px solid var(--edge);margin-bottom:13px}
+#frames>*{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#frames img{object-fit:cover}
+#frames img+img{clip-path:inset(0 0 0 var(--split))}
+#wipe{cursor:ew-resize;opacity:0;z-index:2}
+#frames:focus-within{outline:2px solid var(--ice)}
+#frames i{left:var(--split);width:2px;background:var(--ice);display:grid;place-items:center;box-shadow:0 0 16px var(--ice)}
+#frames i:after{content:'‹  ›';position:absolute;white-space:pre;width:40px;height:40px;background:#07122aea;border:1px solid var(--ice);border-radius:50%;text-align:center;font:24px/37px Arial;color:var(--ice)}
+#studio #process{margin-top:14px;line-height:1.85;font-size:15px}
+#bio{background:linear-gradient(90deg,#020619ea,transparent 85%)}
+@media(min-width:801px) and (max-width:1050px){nav{gap:17px;left:47%}nav button{font-size:13px}.toggles{gap:0}.toggles button{width:31px}.brand{font-size:16px}#inspect .step button{width:34px}}
+@media(max-width:800px),(max-aspect-ratio:4/5){nav{gap:0}nav button{letter-spacing:0;font-size:13px}.brand{font-size:16px}.toggles button{width:31px}#beacon span{font-size:12px;padding:4px 8px}#atlas .reelTop{min-height:45px;height:9%}#atlas .reelTop h2{font-size:16px}.starNode span{display:none}.starNode{width:42px;height:42px}.starNode b{width:30px;height:30px}#guide{font-size:11px;letter-spacing:.04em}#bio{background:#02061bcc}}
+@media(orientation:portrait),(max-aspect-ratio:1/1){
+ #universe{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:6px}
+ #inspect{display:grid;grid-template-columns:31% minmax(0,1fr);gap:10px 14px;padding:14px;margin-bottom:8px}
+ .readout{font-size:12px;grid-column:1/-1}#lensPlay{height:100%;margin:0;min-height:88px}#pick{font-size:clamp(15px,3.8vw,23px);overflow-wrap:anywhere}#desc{font-size:12px;margin:5px 0}
+ #inspect .step{gap:3px}#inspect .step button{width:32px;height:34px;font-size:30px}#inspect .step .start{font-size:13px;height:35px}
+ #guide{height:30px;width:100%}#sky{margin-inline:-3vw}
+ #atlas .select button{padding:7px 5px;font-size:12px}#atlas .select b{font-size:10px;margin-left:3px}#beacon{width:63px}
+ #sky.dense .starNode b{font-size:10px;width:21px;height:21px}
+}
+@media(max-width:370px){.toggles{gap:0}nav button{font-size:12px}.brand{gap:6px;font-size:15px}#inspect{padding:10px;gap:6px 9px}#guide{height:22px}#atlas .select button{padding-inline:3px}}
+@media(max-height:550px) and (orientation:landscape){nav{gap:12px}nav button{font-size:12px}#guide{display:none}#universe{grid-template-columns:minmax(0,1fr) 34vw}#inspect{padding:10px}#lensPlay{height:25vh;margin:7px 0}#pick{font-size:15px}#desc{margin:3px 0;font-size:11px}.readout{font-size:11px}#inspect .step button{height:30px;width:26px;font-size:26px}#inspect .step .start{height:31px;font-size:12px}#atlas .reelTop{min-height:35px}.starNode span{display:none}#beacon{width:58px}}
+@media(max-width:700px) and (orientation:landscape){.brand{font-size:13px;gap:3px}#audio b{display:none}nav{gap:9px}.toggles button{width:25px}}
+
+/* 未收录的灰位可作为拖动背景，不能遮挡已收录的星点。 */
+#sky .starNode:disabled{pointer-events:none;opacity:.86;z-index:1!important}
+#sky .starNode:disabled b{color:#9399a2;border:1px solid #727780b0;background:#1b2029;box-shadow:none;transform:scale(.86)}
+#sky .starNode:disabled b:after{display:none}
+#sky .starNode:enabled b{font-weight:700;border-color:var(--ice);box-shadow:0 0 13px #36dfff99,inset 0 0 9px #35cfff77}
+#sky .starNode:enabled.lit b{color:#ffdc98;border-color:#ffd583;box-shadow:0 0 14px #ffb35d}
+#sky .starNode:enabled:is(:hover,[aria-pressed=true]) b{background:var(--ice);color:#041526;box-shadow:0 0 22px #38e5ff}
+#sky .starNode:enabled.lit[aria-pressed=true] b{background:#ffd583;box-shadow:0 0 20px #ffc682}
+#sky .starNode:enabled b:after{border-color:currentColor}
+#sky .starNode:enabled[aria-pressed=true] b:after{border-color:white}

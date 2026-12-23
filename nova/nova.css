@@ -1,0 +1,83 @@
+/* NOVA：镜头在导航下、交互层上，媒体播放时暂停并隐去。 */
+nav{gap:clamp(15px,2.25vw,64px);left:48%}nav button{letter-spacing:.04em}
+#hangar,#models,#comets,#shards{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#models{z-index:3}#comets{overflow:hidden}#shards{z-index:6;overflow:hidden}
+#hangar{background:url(atrium.webp) center center/cover;opacity:0;transition:opacity .5s}
+body:is([data-view=matrix],[data-view=lab]) #hangar{opacity:1;transform:scale(1.05) translate(var(--px,0),var(--py,0))}
+body:is([data-view=matrix],[data-view=lab]) #orbit{visibility:hidden}
+body:is([data-view=matrix],[data-view=lab]) .shade{background:linear-gradient(#01081be8,transparent 26%,#02051718 56%,#020314d9 96%)}
+body:is([data-view=matrix],[data-view=lab]) #space{opacity:.36}
+body:has(dialog[open]) :is(#models,#guideBot,#coach,#comets),.outbound :is(#models,#guideBot,#coach,#comets){display:none}
+body[data-color='3']{--tone:119deg;--ice:#ff9fb8}body[data-color='3'] :is(.world,.start,.word,#paths,#iris),#models{filter:hue-rotate(var(--tone,0deg))}
+#comets i{position:absolute;width:15vw;height:2px;background:linear-gradient(90deg,#fff,#81f8ff91,transparent);transform:rotate(-31deg);opacity:0;animation:fall linear infinite;box-shadow:0 0 13px #4cdfff}
+@keyframes fall{0%,89%{opacity:0;translate:0 0}90%{opacity:.92}96%,100%{translate:-48vw 29vw;opacity:0}}
+.allSeen #comets i{animation-duration:4s!important}.drift .world{animation:floatCam 17s ease-in-out infinite alternate;transform-origin:72% 40%}
+@keyframes floatCam{to{transform:scale(1.23) translateX(-3vw)}}
+#shards i{position:absolute;width:16%;height:24%;clip-path:polygon(0 0,100% 17%,75% 99%);background:linear-gradient(75deg,#4eefff82,#fcaaff07);backdrop-filter:blur(6px)}
+.ripple{position:fixed;width:8vmax;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--ice);border-radius:50%;z-index:33;animation:surge .82s ease-out forwards;pointer-events:none;box-shadow:inset 0 0 2vmax var(--ice)}
+@keyframes surge{0%{opacity:.56}100%{opacity:0;transform:translate(-50%,-50%) scale(32)}}
+#skiff{position:fixed;left:0;top:0;width:10vmin;height:6vmin;min-width:50px;min-height:32px}
+#guideBot{position:fixed;z-index:5;right:4.5vw;bottom:10vh;width:clamp(76px,7.8vw,148px);aspect-ratio:1;filter:drop-shadow(0 0 15px #44ddffad)}
+#guideBot span{position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);font:600 10px Orbit;letter-spacing:.2em;background:#061124cc;padding:3px 6px;color:var(--ice);white-space:nowrap}
+[data-view=home] #guideBot{bottom:31.5vh;right:6vw;width:min(12vw,18vh)}
+.telemetry{display:none}body:not([data-view=home],[data-view=reel],[data-view=bio]) #guideBot{display:none}
+#coach{position:fixed;z-index:9;right:5vw;bottom:calc(12vh + 110px);max-width:min(312px,88vw);padding:19px 22px 14px;border:1px solid var(--edge);background:#040d22ef;box-shadow:0 0 28px #38e3ff2e;backdrop-filter:blur(22px)}
+#coach b{font:600 13px Orbit,sans-serif;color:var(--ice)}#coach p{margin:13px 0;font-size:14px;line-height:1.8}#dismiss{float:right;width:32px;font-size:21px}#lead{color:var(--ice);padding:8px 0}
+.matrixLink{position:absolute;right:5vw;top:5%;display:flex;gap:12px;align-items:center;border:1px solid var(--edge);background:#050e23c4;padding:10px 19px;font-size:14px;letter-spacing:.13em;clip-path:polygon(12% 0,100% 0,100% 100%,0 100%,0 35%)}.matrixLink i{font:24px Orbit;color:var(--ice)}.matrixLink span{color:var(--ice)}
+#sky .starNode:enabled b,#sky .starNode:enabled.lit b{height:35px;width:35px;font-size:11px;position:relative;display:block;line-height:1;transform:none;background:radial-gradient(circle at 27% 20%,white,#2492b5 36%,#11173b 80%);color:#fff;text-indent:0;padding-top:38px;white-space:nowrap;text-shadow:0 1px 4px #000;border:0}
+.has3d #sky .starNode:enabled b{background:none;border:1px solid #acebff70}
+#sky .starNode:enabled b:after{inset:-6px}#sky .starNode:enabled[aria-pressed=true] b:after{inset:-11px;border:2px solid var(--ice)}
+#sky .starNode.award b,#sky .starNode.lit b{box-shadow:0 0 19px 3px #ffb847b8!important}
+#sky .starNode.lit:after{content:'✓';position:absolute;top:-4px;right:-6px;color:#ffdd93;font:700 13px Arial}#sector.award{color:#ffdc98}
+#sky .starNode:hover span{top:calc(100% + 15px);z-index:5}#core{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;width:10%;aspect-ratio:1;z-index:2}
+#core:hover{box-shadow:0 0 17px #e99aff}#zoom{position:absolute;bottom:5%;left:5%;display:flex;align-items:center;border:1px solid var(--edge);background:#061032ce;z-index:4}
+#zoom button{height:34px;min-width:36px;font:16px var(--mono)}#zoom #resetSky{font-size:12px;color:var(--ice)}
+#sky .born{animation:birth 1.2s ease-out}@keyframes birth{from{scale:.1;filter:brightness(4)}60%{scale:1.25}to{scale:1;filter:none}}
+#matrix,#lab{display:flex;flex-direction:column}#matrix .reelTop,#lab .reelTop{flex:none;min-height:60px}
+#modes,#labtabs{display:flex;gap:6px;background:#020b22a3;border:1px solid var(--edge);padding:4px}
+:is(#modes,#labtabs) button,.spec button,#tease{padding:9px 19px;font-size:14px;white-space:nowrap}
+:is(#modes,#labtabs,.spec,#program) [aria-pressed=true]{color:#061224;background:var(--ice);box-shadow:0 0 16px #4af1ff42}
+#vault{position:relative;flex:1;min-height:0;perspective:105vw;touch-action:none;cursor:grab;isolation:isolate}
+#tiles{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .65s ease-out}
+.cell{position:absolute;left:50%;top:50%;background:#06112d;transition:transform .93s cubic-bezier(.22,.78,.17,1),width .76s,height .76s,opacity .5s;box-shadow:0 0 26px #2bc4ff44;border:1px solid #95f8ff99;overflow:hidden;-webkit-box-reflect:below 6px linear-gradient(transparent 61%,#01041955)}
+.cell img,.cell .clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.cell strong,.cell em{position:absolute;z-index:1;left:0;color:#fff;font:600 clamp(12px,1.12vw,22px) 'Microsoft YaHei',sans-serif}
+.cell strong{bottom:0;right:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:38px 12px 12px;background:linear-gradient(transparent,#03081ce8)}.cell em{top:7px;left:8px;padding:3px 6px;font:12px Orbit;background:#071628c9}
+.cell.prime,.cell:hover{border:2px solid var(--ice);box-shadow:0 0 36px #33ffff66}
+.cell.spare{background:repeating-linear-gradient(0deg,#16364f4a 0 1px,transparent 2px 5px),#040d1a70;border:1px solid #89e3ff35;box-shadow:none;pointer-events:none;opacity:.52;-webkit-box-reflect:unset}
+.cell.spare:after{content:'+';position:absolute;left:50%;top:50%;color:#83dfffad}
+[data-mode=type] .cell{background:var(--ice);opacity:.88;box-shadow:0 0 18px #32eeff8a;border:1px solid #edffff;-webkit-box-reflect:unset;overflow:hidden}
+[data-mode=type] .cell :is(em,strong),[data-mode=type] .cell:after{display:none}
+#program{display:flex;justify-content:center;align-items:center;gap:14px;position:relative;min-height:96px;margin:0 auto 1vh}
+#program>button{background:#020a1ca8;border:1px solid var(--edge);height:52px;padding:0 16px}
+#program #mPlay{display:flex;align-items:center;gap:18px;justify-content:space-between;max-width:46vw}#mPlay b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mPlay span{font:12px var(--mono);color:var(--ice);white-space:nowrap}
+#program :is(#mBack,#mNext){font-size:29px}#program #tease[aria-pressed=true]{background:var(--ice)}
+#labstage{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;position:relative}
+#hang{display:grid;grid-template-columns:59% 41%;height:100%;align-items:center}
+#unit{height:100%;min-height:215px;position:relative;touch-action:none;cursor:grab;background:radial-gradient(ellipse at center,#3dd4ff2e,transparent 60%)}
+#unit:before,#unit:after{content:'';position:absolute;top:50%;left:50%;width:min(46vw,58vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed #6bfaff77}
+#unit:after{width:min(39vw,49vh);border:2px solid var(--edge);mask:repeating-conic-gradient(black 0 35deg,transparent 35deg 65deg)}
+.spec,#mixer,#lab #studio{padding:clamp(18px,3vw,55px);background:linear-gradient(110deg,#020a1ef2,#091635c9);border:1px solid var(--edge);backdrop-filter:blur(16px);box-shadow:inset 0 0 40px #329aca29}
+.spec h2,#mixer h2{font:900 clamp(32px,4vw,72px) Black;margin:16px 0}.spec small{font:600 16px Orbit;color:var(--ice)}.spec p,#mixer p,#process{font-size:15px;line-height:1.9;color:#cedefa}.spec button{margin:20px 6px 0 0;border:1px solid var(--edge);padding:10px 15px}
+#lab #studio,#mixer{max-width:720px;margin:3vh auto 4vh}#lab #studio{padding:24px}#process{margin-top:14px}#casePlay{font-size:15px}#bio .glass{margin-bottom:24px;border:1px solid var(--edge);display:flex}
+#levels label{display:grid;grid-template-columns:80px 1fr 36px;align-items:center;gap:18px;font-size:14px;margin:20px 0}#levels input{accent-color:var(--ice);min-width:0}#levels output{color:var(--ice);font:16px Orbit}
+#keys{display:flex;gap:6px;margin:30px 0}#keys button{flex:1;background:linear-gradient(#061739,#174363);height:clamp(58px,12vh,125px);border:1px solid var(--edge);border-bottom:4px solid var(--ice);font:13px Orbit}#keys button:active{background:#178f9b}
+.flat #unit:after{content:'三维预览需要 WebGL';display:grid;place-items:center;mask:none;font-size:13px}.flat .spec button,.flat #skiff{display:none}
+@media(min-width:801px) and (max-width:1110px){nav{gap:13px;left:46%}nav button{font-size:12px;letter-spacing:0}#zoom{left:3%}#guide{padding-left:100px}.toggles{gap:1px}.toggles button{width:29px}.spec button{padding:7px 9px;font-size:12px}}
+@media(max-width:800px),(max-aspect-ratio:4/5){nav{width:100%;left:50%;gap:0}nav button{font-size:clamp(11px,3vw,14px);letter-spacing:0}nav button[aria-current]:after{left:-2px;right:-2px}.matrixLink{padding:6px 10px;font-size:12px;right:4%;gap:4px;top:3%}.matrixLink i{font-size:15px}
+ #guideBot,[data-view=home] #guideBot{width:74px;right:4%;bottom:calc(15vh + 74px)}#guideBot span{font-size:8px}#coach{bottom:calc(14vh + 155px)}
+ #matrix .reelTop,#lab .reelTop{height: auto;padding:14px 0;gap:9px;min-height:48px}#matrix h2,#lab .reelTop h2{font-size:16px}#modes,#labtabs{gap:1px;padding:2px}:is(#modes,#labtabs) button{font-size:12px;padding:8px 7px}
+ #program{gap:6px;width:100%;min-height:72px}#program>button{height:42px;padding:0 10px;font-size:12px}#program #mPlay{flex:1;min-width:0;max-width:60vw;display:grid;gap:2px;justify-content:center}#mPlay span{font-size:10px}#mPlay b{max-width:39vw}
+ #sky .starNode:enabled b{width:23px;height:23px;font-size:9px;padding-top:23px}#sky .starNode:enabled[aria-pressed=true] b:after{inset:-6px}#zoom{left:4%;top:13%;bottom:auto}#zoom button{height:28px;min-width:32px}#guide{padding:0}
+ .cell strong{font-size:11px;padding:24px 7px 8px}.cell em{font-size:9px;top:3px;left:4px}.spec button{padding:7px 10px;font-size:12px}.spec p{font-size:13px}#lab #studio{padding:16px}#levels label{gap:4px}#keys{gap:3px}#keys button{font-size:11px}}
+@media(orientation:portrait){#hang{grid-template-columns:1fr;grid-template-rows:minmax(210px,1fr) auto;padding-bottom:2vh}#unit:before{width:min(68vw,36vh)}#unit:after{width:min(55vw,30vh)}.spec{padding:16px 20px}.spec h2{margin:6px 0;font-size:27px}.spec button{margin:10px 4px 0 0}.spec .signal{font-size:10px}.spec p:first-of-type{display:none}#vault{perspective:180vw}#skiff{top:10px}.matrixLink{right:auto;left:4%;top:4%}#mixer h2{font-size:27px}#mixer p{font-size:13px}}
+@media(max-width:380px){#modes button,#labtabs button{padding:7px 5px;font-size:11px}#matrix .reelTop h2,#lab .reelTop h2{font-size:14px}#program>button{padding:0 7px}.toggles button{width:29px}#guideBot,[data-view=home] #guideBot{width:56px;bottom:calc(15vh + 105px)}}
+@media(max-height:550px) and (orientation:landscape){nav{position:static;width:auto;gap:9px;transform:none}nav button{font-size:11px}#modes button,#labtabs button{padding:5px 10px;font-size:11px}#lab .reelTop,#matrix .reelTop{min-height:40px;height:40px;padding:4px 0}#program{min-height:50px}#program>button{height:37px;font-size:12px}#guideBot,[data-view=home] #guideBot{width:60px;bottom:9%}.spec{padding:12px}.spec h2{margin:3px 0;font-size:20px}.spec p{font-size:12px}.spec button{margin:8px 3px 0 0;padding:5px;font-size:11px}#zoom{bottom:2%;top:auto}#coach{bottom:16%}.matrixLink{padding:3px 9px}.matrixLink i{font-size:13px}}
+
+.cell .clip{object-fit:contain;background:#020617}
+.hoverFilm{position:absolute;width:160px;background:#050d22ed;padding:5px;z-index:120;border:1px solid var(--edge);pointer-events:none}.hoverFilm img{width:100%;height:74px;object-fit:cover}.hoverFilm span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--ice)}
+.pathsInfo{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;color:var(--ice);font-size:13px}.pathsInfo span{border:1px solid var(--edge);padding:7px 12px}.pathsInfo a{flex-basis:100%;margin:8px 0}
+.word{background-size:100% 150%;animation:mercury 9s ease-in-out infinite alternate;filter:drop-shadow(0 3px 0 #315f91) drop-shadow(0 4px 0 #080f25) drop-shadow(0 0 13px #55cfff4a)}@keyframes mercury{from{background-position:0 0}to{background-position:0 85%}}
+body.still .ripple{display:none}
+@media(max-width:1000px) and (min-width:801px){header{left:2vw;right:2vw}nav{gap:10px}.toggles button{width:26px}}
+@media(max-width:560px){#sky .starNode:enabled b{padding-top:26px}#labtabs button{font-size:11px}.matrixLink{left:2%;top:2.3%}}
