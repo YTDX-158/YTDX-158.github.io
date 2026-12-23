@@ -2,10 +2,11 @@
 const optics=(()=>{
  const canvas=document.querySelector('#lens'), hot=document.querySelector('#beacon');
  const gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,powerPreference:'low-power'});
+ let gravity=0,energy=0,solar=3,burst=0;
  let frame=0,phase=0,prev=0,turn=0,pitch=0,tx=0,ty=0,lock=0,amount=0,light=0,render,texture,box,center,petite,ready=false,frozen=false;
  const vert=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2(.5+.5*p.x,.5-.5*p.y);gl_Position=vec4(p,0.,1.);}`;
  const frag=`precision highp float;
- varying vec2 uv;uniform sampler2D sky;uniform vec4 rect;uniform vec2 visor,aim,ratio;uniform float t,focus,travel,flash,mode;
+ varying vec2 uv;uniform sampler2D sky;uniform vec4 rect;uniform vec2 visor,aim,ratio;uniform float t,focus,travel,flash,mode,gravity,energy,solar,burst;
  const vec3 ice=vec3(.16,.8,1.0),pink=vec3(.87,.26,1.0);
  float hash(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -30,18 +31,43 @@ const optics=(()=>{
   return c*(halo+belt*2.4)*mask+vec3(.55,.88,1.)*(.0019/(.0018+abs(d-.088))+.002/(.002+abs(r-.134))*mask)+vec3(.09,.18,.34)*(1.-smoothstep(.015,.085,d));
  }
  void main(){
-  if(mode>0.5){vec2 local=(uv-rect.xy)/rect.zw-.5;gl_FragColor=vec4(core(local),1.);return;}
+  if(mode>0.5){vec2 local=(uv-rect.xy)/rect.zw-.5;float d=length(local);
+   float spin=(.008+.14*gravity)/(.016+d*d);
+   vec2 bend=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*local;
+   vec2 ray=bend*(1.-.0057/(d*d+.002));
+   vec3 stars=texture2D(sky,clamp(vec2(.18,.28)+ray*.59,0.,1.)).rgb;
+   vec3 lensGlow=stars*(1.-smoothstep(.10,.33,d))*smoothstep(.08,.109,d);
+   vec3 ring=core(local/(1.+.068*energy+.45*gravity));
+   gl_FragColor=vec4((ring+1.3*lensGlow)*(1.+energy*.31+gravity),1.);return;}
   float push=smoothstep(0.,.56,travel);vec2 q=(uv-rect.xy)/rect.zw;
   q=mix(q,visor+(uv-.5)*.09*vec2(1.,ratio.y),push);
   vec2 v=(q-visor)*vec2(ratio.x,1.);
   float head=1.-smoothstep(.21,.40,length(v-vec2(.088,.032)));
   vec2 drift=vec2(.007*sin(t*.91),.013*sin(t*1.23));
-  q-=(head*(drift+aim*vec2(.021,.013))+.004*aim)*(1.-push);
+  // 呼吸以胸口为轴；面罩在原画上做小幅转头和俯仰，保持外轮廓稳定。
+  float breath=sin(t*1.43)+.19*sin(t*2.86);
+  float torso=smoothstep(.48,.77,q.y)*smoothstep(.18,.65,q.x);
+  float yaw=(.027*aim.x+.014*sin(t*.49)+.016*focus)*head*(1.-push);
+  vec2 axisHead=q-visor-vec2(.05,.17);
+  q-=vec2(-axisHead.y,axisHead.x)*yaw;
+  q-=(head*(drift*.65+aim*vec2(.019,.014))+vec2(.002*breath,-.0075*breath)*(torso+head*.54)+.004*aim)*(1.-push);
   v=(q-visor)*vec2(ratio.x,1.);
   vec2 lens=mat2(.9,.43,-.43,.9)*v/vec2(.187,.109);
   float mask=1.-smoothstep(.73,1.05,length(lens));
   q-=mask*(aim*.012+drift*.56+vec2(.003*sin(32.*v.y+t),0.));
   vec3 col=texture2D(sky,q).rgb;
+  vec2 reflectUV=vec2(.18,.37)+lens*vec2(.11,.107)-aim*.057+vec2(.041*sin(.32*t),.019*cos(.39*t));
+  col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56);
+  // 四种光照使用同一份原画，亮度主要作用于轮廓亮部和地平线。
+  vec3 sun=solar<.5?vec3(1.,.59,.29):solar<1.5?vec3(.55,.89,1.):solar<2.5?vec3(1.,.25,.13):vec3(.29,.47,1.);
+  float warm=solar<.5?.8:solar<1.5?.08:solar<2.5?1.:.02;
+  float lum=dot(col,vec3(.21,.72,.07));
+  col=mix(col,vec3(lum*1.48,lum*.76,lum*.6)+col*.4,warm*.7);
+  vec2 sunPos=solar<.5?vec2(.40,.62):solar<1.5?vec2(.91,.21):solar<2.5?vec2(.41,.64):vec2(.9,.26);
+  float dist=length((q-sunPos)*vec2(ratio.x,1.));
+  col+=sun*(.015+.027*warm+.015*energy+.115*burst)/(.067+dist)*(.32+.68*smoothstep(.02,.67,lum));
+  col+=sun*(.5*burst+energy*.12)*mask;
+  if(solar>2.5)col*=vec3(.94,.94,1.05);
   float line=abs(lens.y+.064*cos(lens.x*3.+t*.7)+.08*aim.y);
   float sweep=abs(fract((lens.x+lens.y*.32)*.21-t*.18)-.5);
   float beam=(.26+.8*focus+3.*travel)*(.04/(.04+line)+.5*exp(-sweep*44.));
@@ -103,7 +129,7 @@ const optics=(()=>{
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)
   }
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
+  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode gravity energy solar burst'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
   const screenBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
   texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
   for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
@@ -114,6 +140,7 @@ const optics=(()=>{
    const map=document.body.dataset.view==='atlas'&&!document.body.classList.contains('outbound');
    gl.uniform4fv(loc.rect,map?mapBox:box);gl.uniform2fv(loc.visor,center);gl.uniform2f(loc.aim,turn,pitch);gl.uniform2f(loc.ratio,petite?1330/1100:16/9,innerHeight/innerWidth);
    gl.uniform1f(loc.t,phase);gl.uniform1f(loc.focus,lock);gl.uniform1f(loc.travel,amount);gl.uniform1f(loc.flash,light);gl.uniform1f(loc.mode,+map);
+   gl.uniform1f(loc.gravity,gravity);gl.uniform1f(loc.energy,energy);gl.uniform1f(loc.solar,solar);gl.uniform1f(loc.burst,burst);
    gl.drawArrays(gl.TRIANGLES,0,3);if(!map&&amount<.18)rocks();canvas.dataset.ready='yes';
   };
  }
@@ -146,5 +173,5 @@ const optics=(()=>{
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;delete canvas.dataset.ready});canvas.addEventListener('webglcontextrestored',()=>{src='';setup();measure()});
  if(gl)try{setup()}catch(e){console.warn('光学层回退',e.message)}
  addEventListener('resize',measure);measure();
- return {wake,flash(){light=1;wake()},set map(r){mapBox=r;wake()},set travel(v){amount=v;wake()},pause(stop){frozen=stop;if(stop)turn=pitch=light=lock=0;wake()}};
+ return {wake,set gravity(x){gravity=x;wake()},set sun(x){solar=x;wake()},set energy(x){energy=x},set burst(x){burst=x;wake()},flash(){light=1;wake()},set map(r){mapBox=r;wake()},set travel(v){amount=v;wake()},pause(stop){frozen=stop;if(stop)turn=pitch=light=lock=0;wake()}};
 })();

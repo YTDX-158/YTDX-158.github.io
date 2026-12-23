@@ -10,6 +10,7 @@ function createSoundstage(){
  let ctx,master,bank,loading,active=false,enabled=false,stopTimer,clock,nextBar,bar,nextAir,nextCall,room='',serial=0;
  // 各区域共享 E 调动机；和声走向、疏密、声像和舱内气流随区域变化。
  const score={
+  limen: {pace:8.6,air:.048,rate:.94,roots:[0,-5,0,-7],steps:[19,11,14],spark:.4},
   home:  {pace:5.9,air:.126,rate:.91,roots:[0,-5,-3,-7],steps:[7,14,16,11,7],spark:1},
   reel:  {pace:5.4,air:.145,rate:.72,roots:[-3,-5,0,-7],steps:[0,7,11,4],spark:.75},
   atlas: {pace:6.8,air:.083,rate:1.21,roots:[0,-7,-3,-5],steps:[19,14,23,16,26],spark:.9},
@@ -18,12 +19,21 @@ function createSoundstage(){
   lab:   {pace:4.9,air:.15,rate:.83,roots:[-3,-7,0,-5],steps:[7,2,14,9],spark:.63},
   bio:   {pace:7,air:.066,rate:.84,roots:[0,-5,-3,0],steps:[4,11,7,2],spark:.56}
  };
+ let meter,frequencies;
+ function level(){
+  if(!active||!meter)return 0;
+  meter.getByteFrequencyData(frequencies);
+  let value=0;for(let i=1;i<15;i++)value+=frequencies[i];
+  return clamp((value/14-12)/140,0,1);
+ }
  function setup(){
   ctx=new AudioContext({latencyHint:'interactive'});
   master=ctx.createGain();master.gain.value=0;
   const limiter=ctx.createDynamicsCompressor();
   limiter.threshold.value=-12;limiter.knee.value=8;limiter.ratio.value=9;limiter.attack.value=.003;limiter.release.value=.21;
   master.connect(limiter).connect(ctx.destination);
+  meter=ctx.createAnalyser();meter.fftSize=1024;meter.smoothingTimeConstant=.73;
+  frequencies=new Uint8Array(meter.frequencyBinCount);limiter.connect(meter);
   // 两声道早期反射和短混响；各通道保留独立的音量控制。
   const ir=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.68),ctx.sampleRate);
   for(let c=0;c<2;c++){
@@ -72,7 +82,9 @@ function createSoundstage(){
  }
  function pulse(){
   if(!active)return;
-  const now=ctx.currentTime,s=score[room];
+  const now=ctx.currentTime,base=score[room];
+  const phase=document.body.dataset.sun;
+  const s=room==='home'?{...base,...({dawn:{steps:[4,7,11,14,16],pace:6.7},day:{rate:1.13,pace:5.1},dusk:{steps:[11,7,4,2],rate:.78},night:{air:.084,pace:7.3,spark:.75}}[phase])}:base;
   if(now+.22>=nextAir){
    const d=6.4/s.rate;
    emit('cabin',s.air,Math.max(0,nextAir-now),s.rate,bar%2?.23:-.23,0,'bed',d,1,1.35);
@@ -116,6 +128,7 @@ function createSoundstage(){
     emit('hatch0',.155,0,1.24,-.36,.23);emit('warp',.39,0,1,-.64,.57,'fx',1.19,.02,.16,'jump');break;
    case 'land':fade(v=>v.tag==='jump',.07);emit('gate',.32);emit('lock2',.15,.081,.8);if(room==='atlas')chime([7,14,19],.12,.14);break;
    case 'room':
+    if(room==='limen'){chime([-5,0,7,14],.134,.29);break}
     if(!allow(key,160))break;
     emit('rail',.17,0,.75,-.3,.4);
     if(room==='atlas')chime([7,14,19],.107,.13);
@@ -238,6 +251,14 @@ function createSoundstage(){
  addEventListener('click',e=>{
   if(e.target.closest('nav button,.select button,#tease,#motion,#full,#labtabs button,#cases button,#dismiss,#reset,.zoom button,#more,#less,#resetSky,.bioBox a'))cue('tap',e.detail?e.clientX/innerWidth*1.4-.7:0);
  },true);
- return {cue,drag,refresh,celebrate(){if(active)cue('shower');else if(enabled)celebrate=true},
+ return {cue,drag,refresh,level,playKey,
+  async arm(){
+   if(!enabled){toggle();powerUp=false}
+   if(!enabled)return false;
+   try{await Promise.all([ctx.resume(),loadBank()]);return active}catch{return false}
+  },
+  echo(n){if(active)chime([n],.28,0,(n-8)/20,'music','bell');else playKey(n)},
+  solar(){if(active&&view==='home'){room='';enter('home')}},
+  celebrate(){if(active)cue('shower');else if(enabled)celebrate=true},
   passing(x){if(active&&x>.42&&x<.5&&allow('orbit',25000))cue('flight')}};
 }

@@ -4,7 +4,7 @@ const pad=n=>String(n).padStart(2,'0'),make=(tag,cls,text='')=>{const e=document
 const all=films.slice(),player=$('#player'),video=$('video'),body=document.body;
 const poster=f=>'stills/'+f.cover+'.webp',source=f=>'videos/'+f.video+'.mp4';
 let view='home',filter='all',group=all,idx=0,queue=[],current=0,motion=!matchMedia('(prefers-reduced-motion:reduce)').matches,playing=false,bag=[],prevPick=-1;
-let magnify=1;const words={matrix:'左右拖动换片　·　回车放映　·　Esc 返回',lab:'实验室　·　Esc 返回',atlas:'拖动旋转　·　← → 选片　·　回车放映',home:'滚轮进入放映舱　↓',reel:'滚轮 / ← → 切片　·　回车播放　·　Esc 返回',index:'选择影片直接放映　·　Esc 返回',bio:'Esc 返回主界面'};
+let magnify=1;const words={limen:'Esc 返回星图',matrix:'左右拖动换片　·　回车放映　·　Esc 返回',lab:'实验室　·　Esc 返回',atlas:'拖动旋转　·　← → 选片　·　回车放映',home:'滚轮进入放映舱　↓',reel:'滚轮 / ← → 切片　·　回车播放　·　Esc 返回',index:'选择影片直接放映　·　Esc 返回',bio:'Esc 返回主界面'};
 function fx(){optics.pause(!motion);flight.pause(!motion);body.classList.toggle('still',!motion);let btn=$('#motion');btn.textContent=motion?'Ⅱ':'▷';btn.title=motion?'暂停动效':'开启动效';btn.setAttribute('aria-label',btn.title);if(!motion)gsap.globalTimeline.getChildren(false).forEach(a=>a.progress(1))}
 $('#motion').onclick=()=>{motion=!motion;fx();dispatchEvent(new Event('motionchange'))};fx();
 function tick(){let now=new Date();$('#clock').textContent=[now.getHours(),now.getMinutes(),now.getSeconds()].map(pad).join(':')}
@@ -56,15 +56,16 @@ addEventListener('pointerup',e=>{if(grab)snapBack();if(grab&&view==='reel'&&Math
 $('#turntable').addEventListener('click',e=>{if(block){e.stopPropagation();e.preventDefault()}},true);
 addEventListener('pointercancel',()=>{if(grab)snapBack();grab=null});
 function go(to,initial=false){
- if(!['home','index','reel','bio','atlas','matrix','lab'].includes(to)||(!initial&&view===to))return;
+ if(!['home','index','reel','bio','atlas','matrix','lab','limen'].includes(to)||(!initial&&view===to))return;
+ if(inTransit&&!initial)return;
  if(!initial&&view==='home'&&motion&&['reel','atlas'].includes(to)){depart(to);return}
- const origin=view;view=to;body.dataset.view=to;for(const page of $$('.screen'))page.hidden=page.id!==to;
+ const origin=view;if(motion&&!initial)window.dispatchEvent(new CustomEvent('departRoom',{detail:{origin,to}}));view=to;body.dataset.view=to;for(const page of $$('.screen'))page.hidden=page.id!==to;
  for(const b of $$('nav button')){if(b.dataset.go===to)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  optics.wake();if(to==='reel'||to==='index'||to==='atlas'){if(to!=='index')$('#query').value='';arrange()}
  window.dispatchEvent(new CustomEvent('room',{detail:{origin,to,initial}}));$('#tips').textContent=words[to];sound.refresh();if(initial)return;
  if(location.hash!=='#'+to){try{history.replaceState(null,'','#'+to)}catch{}}
  sound.cue('room');if(motion){flight.warp();gsap.fromTo('#jump',{opacity:.66},{opacity:0,duration:.67,overwrite:true});gsap.fromTo('#'+to,{scale:to==='atlas'?1:.93,opacity:.2},{opacity:1,scale:1,duration:.52,ease:'power3.out',clearProps:'opacity,transform',overwrite:true});gsap.fromTo('.world',{scale:1.23},{scale:1,duration:.91,clearProps:'transform',ease:'power3.out',overwrite:true})}
- if(document.activeElement===body||document.activeElement.closest('.screen[hidden]'))$('nav button[aria-current]').focus({preventScroll:true});
+ if(document.activeElement===body||document.activeElement.closest('.screen[hidden]'))($('nav button[aria-current]')||$('#returnSky')).focus({preventScroll:true});
 }
 for(const b of $$('[data-go]'))b.onclick=()=>go(b.dataset.go);
 let cooldown=0;addEventListener('wheel',e=>{if(e.ctrlKey||player.open||inTransit||e.target.closest('#quick')||performance.now()<cooldown)return;const dy=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(dy)<5)return;if(view==='home'&&dy>0){go('reel');cooldown=performance.now()+950}else if(view==='reel'){rotate(Math.sign(dy));cooldown=performance.now()+490}},{passive:true});
@@ -86,7 +87,7 @@ video.onerror=()=>{if(player.open&&video.hasAttribute('src'))$('#error').hidden=
 $('#lucky').onclick=()=>{if(!bag.length){bag=films.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){let k=Math.floor(Math.random()*(i+1));[bag[i],bag[k]]=[bag[k],bag[i]]}if(bag.length>1&&bag.at(-1)===prevPick)bag.unshift(bag.pop())}prevPick=bag.pop();play(films,prevPick)};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||player.open)return;if(e.target.matches('input')){if(e.key==='Escape')e.target.blur();return}
  if(inTransit){if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();arrive()}return}
- if(e.key==='Escape'){go('home');return}
+ if(e.key==='Escape'){if(!$('#observatory').hidden||!$('#coach').hidden){$('#observatory').hidden=$('#coach').hidden=true;$('#phase').setAttribute('aria-expanded','false');return}go(view==='limen'?'atlas':'home');return}
  if(view==='atlas'&&group.length){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();selectStar(idx+(e.key==='ArrowRight'?1:-1),true);points[idx]?.el.focus({preventScroll:true})}
   else if(e.key==='Enter'&&(e.target===body||e.target.matches('nav [aria-current],.starNode[aria-pressed=true]'))){e.preventDefault();play(group,idx)}
@@ -199,7 +200,7 @@ function refreshAtlas(){
   }else el.setAttribute('aria-label','星点 '+label+' 暂无作品');
   $('#stars').append(el);points.push({el,film,...places[(i*step)%n]});
  });
- $('#guide').textContent=group.length+' 部作品　/　'+n+' 个星位　·　灰色为空位';
+ $('#guide').textContent=group.length+' 部作品　/　'+n+' 个星位　·　灰位预留 · 点击黑洞穿越';
  $('#inspect').hidden=!group.length;starSize();selectStar(idx);resumeOrbit();
 }
 $('#west').onclick=()=>selectStar(idx-1,true);$('#east').onclick=()=>selectStar(idx+1,true);
@@ -215,9 +216,10 @@ window.addEventListener('resize',starSize);document.addEventListener('visibility
 // 兼容旧作品详页和已分享的书签。
 function openRoute(){
  const hash=location.hash.slice(1);
+ if(inTransit)arrive();
  const target=hash==='films'?'index':hash==='tools'?'bio':hash;
  if(player.open)player.close();
- go(['index','bio','reel','atlas','matrix','lab'].includes(target)?target:'home',true);
+ go(['index','bio','reel','atlas','matrix','lab','limen'].includes(target)?target:'home',true);
  if(hash==='tools')requestAnimationFrame(()=>{if(view==='bio')$('#tools').scrollIntoView({block:'center'})});
 }
 addEventListener('hashchange',openRoute);

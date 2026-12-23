@@ -63,10 +63,19 @@
  $('#stars').onpointerover=e=>{let target=e.target.closest('.starNode:enabled');if(!target||e.pointerType==='touch')return;const p=points.find(p=>p.el===target);if(!p)return;hover.replaceChildren(artwork(p.film),make('span','',p.film.title+' · '+p.film.duration));hover.hidden=false;hover.style.left=Math.min(sw-170,Math.max(5,p.x-80))+'px';hover.style.top=(p.y>135?p.y-128:p.y+35)+'px'};
  $('#stars').onpointerout=()=>hover.hidden=true;sky.addEventListener('pointerdown',()=>hover.hidden=true);addEventListener('room',()=>hover.hidden=true);
  $('#stars').addEventListener('dblclick',e=>{if(e.target.closest('button:enabled')){if(motion)flight.warp(.89);play(group,idx)}});
- let falling=false;$('#core').onclick=()=>{if(falling)return;falling=true;announce('事件视界　/　引力反转');sound.cue('gravity');if(!motion){angle+=Math.PI;plot();falling=false;return}
-  flight.warp(1.6);const spin={a:angle};gsap.to(spin,{a:angle+Math.PI*2,duration:1.46,ease:'power3.inOut',onUpdate(){angle=spin.a;if(view==='atlas')plot()},onComplete(){falling=false}});
-  gsap.fromTo('#sky,#models',{scale:1},{scale:.24,opacity:.16,repeat:1,yoyo:true,duration:.68,ease:'power2.inOut',clearProps:'transform,opacity'});
+ // 中央引力井：用已有星位做向心运动，缩短动效时直接抵达。
+ let collapse;
+ $('#core').onclick=()=>{
+  if(collapse)return;
+  if(!motion){go('limen');return}
+  sound.cue('gravity');flight.warp(1.6);const start=angle;
+  const fall={v:0};
+  collapse=gsap.timeline({onComplete(){if(view==='atlas')go('limen')}})
+   .to(fall,{v:1,duration:.91,ease:'power2.in',onUpdate(){angle=start+fall.v*3;optics.gravity=fall.v;plot()}})
+   .to('#sky',{scale:.04,opacity:.08,duration:.84,ease:'power3.in'},0)
+   .to('#models',{opacity:0,duration:.4},0);
  };
+ addEventListener('room',()=>{if(collapse){collapse.kill();collapse=null;optics.gravity=0;gsap.set('#sky,#models',{clearProps:'transform,opacity'})}});
  let birth=new Set();try{const ids=JSON.parse(localStorage.getItem('nova-catalog'));if(ids)for(const f of films)if(!ids.includes(f.video))birth.add(f.video)}catch{}
  function recordStars(){for(const p of points){if(p.film&&birth.delete(p.film.video))p.el.classList.add('born')}
   try{if(!birth.size)localStorage.setItem('nova-catalog',JSON.stringify(films.map(f=>f.video)))}catch{}}
@@ -77,7 +86,7 @@
  $('#cases').addEventListener('click',steps);steps();
  const route=[['home','点头盔可飞入星图。要我带你看悬浮片墙吗？','去矩阵','matrix'],['matrix','试试“聚合”，40 块屏幕会拼成 YTDX。','进入星图','atlas'],['atlas','拖动星系，双击亮星放映。黑洞里也藏着东西。','去放映舱','reel'],['lab','在这里能查看我的机体构造，也可以试着弹一段旋律。','回主界面','home'],['reel','拖动选片，或用方向键切换。','看制作档案','lab'],['index','可以搜索片名和制作分工。','去星图','atlas'],['bio','在实验室里有两部作品的资料。','去实验室','lab']];
  const coach=$('#coach'),guideBot=$('#guideBot');let taps=0;
- guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;$('#coach p').textContent=taps%4===0?'收到，收到！我的天线还在。键盘输入 YTDX 试试。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};sound.cue('robot',taps-1)};
+ guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;guideBot.dataset.mood=taps%4===0?'cross':'happy';$('#coach p').textContent=taps%4===0?'别戳啦，天线要歪了！星图中央的黑洞藏着第八舱。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};sound.cue('robot',taps-1)};
  $('#dismiss').onclick=()=>coach.hidden=true;
  let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');sound.cue('hidden')}});
  // 连续空闲触发慢速镜头；活动时立即恢复。

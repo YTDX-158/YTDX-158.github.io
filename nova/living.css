@@ -1,0 +1,62 @@
+/* NOVA 02 / 光照与事件。头盔、舱体、放映站沿用原画。 */
+#phase{position:relative;z-index:3;touch-action:manipulation;padding:5px 3px;font:600 13px/1.35 sans-serif;letter-spacing:.14em;border-bottom:1px dashed var(--edge);color:#edfbff;white-space:nowrap}
+#phase:hover,#phase[aria-expanded=true]{border-color:var(--ice);color:var(--ice)}
+[data-sun=dawn]{--solar:#ffcb80}[data-sun=day]{--solar:#6de4ff}[data-sun=dusk]{--solar:#fc7646}[data-sun=night]{--solar:#9478ff}
+#home .signal span{background:repeating-linear-gradient(90deg,var(--solar) 0 5px,transparent 5px 9px)}
+.world:after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 65% 32%,transparent 36%,var(--solar) 125%);mix-blend-mode:screen;opacity:calc(.035 + .22 * var(--energy,0));transition:background .8s}
+body[data-view=home] .world:after{opacity:calc(.11 + .18 * var(--energy,0))}
+#beacon i:after,.status i{box-shadow:0 0 calc(7px + 32px * var(--energy,0)) calc(1px + 5px * var(--energy,0)) var(--ice)}
+body[data-phenomenon=rain] #comets i{animation-duration:1.6s!important;filter:brightness(2)}
+body[data-phenomenon=transmission] #beacon i{animation-duration:.69s;scale:1.25}
+body[data-phenomenon=solar] .sight{opacity:1}
+#observatory{position:fixed;z-index:14;max-width:calc(100vw - 20px);width:350px;background:linear-gradient(130deg,#0d2749fa,#04071ef7);border:1px solid #6decff69;box-shadow:0 9px 36px #000b,inset 0 0 26px #3aa1ff12;backdrop-filter:blur(23px);padding:12px 16px;font-size:13px;letter-spacing:.08em}
+#observatory>div{display:flex;align-items:center;justify-content:space-between;gap:3px}
+#observatory b,#eventNow{color:var(--ice)}#observatory button{min-height:36px}#envClose{width:35px;font-size:20px}
+#phases{margin:8px 0 14px}#phases button{font-size:12px;background:#081c39;border:1px solid var(--edge);flex:1}#phases button:first-child{flex:1.6}#phases button[aria-pressed=true]{color:#031326;background:var(--ice)}
+#guideBot{touch-action:none;transition:translate .54s cubic-bezier(.22,1.4,.46,1)}#guideBot[data-mood=held]{transition:none;cursor:grabbing;z-index:12}
+#guideBot[data-mood=sleep] span{animation:doze 2.6s alternate infinite}#guideBot[data-mood=cross] span{color:#ffad65}
+@keyframes doze{to{opacity:.6;translate:0 -10px}}
+#core{z-index:4;min-width:40px;background:radial-gradient(circle closest-side,#00020c 68%,#180831 83%,transparent 98%);box-shadow:0 0 calc(8px + 28px * var(--energy,0)) #8664ff66}
+#core:is(:hover,:focus-visible):after{content:'穿越黑洞';position:absolute;top:105%;left:50%;transform:translateX(-50%);font-size:12px;color:var(--ice);white-space:nowrap;text-shadow:0 1px 5px black}
+#transfer{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden}
+#transfer>*{position:absolute;inset:0}
+.shutter,.launchPort{background:url(../prism/bay.webp) center/cover}
+.launchPort{background-image:url(atrium.webp)}
+#transfer .tileLight,#transfer .filament{width:clamp(19px,4vw,84px);height:clamp(11px,2.2vw,42px);background:#68dfff77;border:1px solid #ccfcff;box-shadow:0 0 18px #77d6ff;mix-blend-mode:screen}
+#transfer .filament{width:10vw;height:2px}
+.eclipseExit{background:radial-gradient(ellipse closest-side,#eafbff 5%,#65bcff88 50%,transparent)}
+/* 第八舱 · 银星回声琴；保留完整导航和退出入口 */
+body[data-view=limen] :is(.world,#models,#comets){visibility:hidden}
+#limen{isolation:isolate;overflow:hidden;background:#043586;color:white;display:flex;align-items:center}
+#limen:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#03227666,transparent 58%),url(sky.webp) 64% 48%/cover;scale:calc(1.015 + var(--energy,0)*.026);transition:scale .16s linear}
+.beyondTop{position:absolute;inset:4% var(--gutter) auto;display:flex;align-items:center;justify-content:space-between;letter-spacing:.14em;font:600 12px Orbit,sans-serif;text-shadow:0 2px 10px #012969}
+#returnSky,.echoOps button{background:#001c5cd4;padding:11px 20px;border:1px solid #81d7ff;letter-spacing:.12em;font:600 14px sans-serif}
+.echoDesk{width:min(40vw,620px);text-shadow:0 3px 22px #04277e}
+.echoDesk small{font:600 clamp(9px,1vw,16px) Orbit}.echoDesk h2{font:900 clamp(40px,6vw,104px)/1.45 'Microsoft YaHei',sans-serif;letter-spacing:.09em;margin-bottom:2vh}
+#echoKeys{display:flex;gap:clamp(3px,.48vw,9px)}
+#echoKeys button{flex:1;height:clamp(74px,15vh,154px);color:#0a3377;border:1px solid white;border-bottom:6px solid #8eb9fa;background:linear-gradient(#bbecff90,#e0f7ff 63%,white);box-shadow:0 6px 20px #00133f59;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font:600 clamp(10px,1.2vw,20px) Orbit;transition:.14s}
+#echoKeys button:is(:active,.struck){background:#ffac36;border-color:#ffedba;box-shadow:0 0 32px #ffec9a;translate:0 5px}
+#echoHint{font-size:clamp(12px,1.12vw,18px);margin:2.3vh 0;min-height:23px;letter-spacing:.05em}.echoOps{display:flex;gap:9px}#echoStart{background:#fff;color:#062b7d}
+@media(max-aspect-ratio:1/1){#limen{align-items:flex-end;padding-bottom:6vh}#limen:before{background:linear-gradient(transparent 40%,#0642a4 59%,#04195c),url(sky-mobile.webp) center top/auto max(60%,80vw) no-repeat}.beyondTop{font-size:9px}.echoDesk{width:100%}.echoDesk h2{font-size:clamp(30px,6vh,55px)}#echoKeys button{height:10vh}#returnSky{font-size:12px;padding:10px 12px}#echoHint{letter-spacing:0;white-space:nowrap;font-size:11px}}
+@media(max-height:550px){.beyondTop span,.echoDesk small{display:none}.beyondTop{justify-content:flex-end;z-index:1;pointer-events:none}#returnSky{pointer-events:auto}#echoKeys button{height:48px}.echoDesk h2{font-size:27px}.echoDesk{width:min(51vw,400px)}#echoHint{font-size:10px;margin:5px 0}.echoOps button{font-size:12px;padding:7px}}
+/* 普通放映保留原画幅；影院在同一播放层切换，底部用浏览器的实时光学倒影。 */
+#theater{font-size:13px;background:#091733d1;padding:7px 13px;color:var(--ice);border:1px solid var(--edge);margin:0 16px 0 auto;white-space:nowrap}
+#theater[aria-pressed=true]{background:var(--ice);color:#042748}
+#projection{position:relative}
+#player.auditorium{inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#010619;isolation:isolate;overflow:hidden;border:0;margin:0;display:grid;justify-items:center;grid-template-rows:8% 73% 10% 9%;grid-template-columns:100%;align-items:center}
+#player.auditorium:before{content:'';position:absolute;inset:0;z-index:-2;background:url(../prism/bay.webp) center/100% 100% no-repeat;transition:filter 1.25s}
+#player.auditorium.dim:before{filter:brightness(.56) saturate(.92)}
+#player.auditorium:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(#01051bd9,transparent 22%,transparent 73%,#02051df5)}
+.auditorium .screenbar,.auditorium .playnav{z-index:2;width:100%;padding:0 4vw;height:100%;border:0}
+.auditorium .playnav{justify-content:center;gap:6vw;font-size:14px}
+.auditorium .metadata{text-align:center;z-index:1;pointer-events:none;padding:0 8px;max-width:100%;text-shadow:0 2px 5px black}
+.auditorium .metadata h2{font-size:clamp(14px,2.2vh,24px)}.auditorium .metadata p{font-size:clamp(11px,1.35vh,14px)}.auditorium #notes{display:none}
+.auditorium #projection{width:min(73vw,121dvh);aspect-ratio:16/9;isolation:isolate;box-shadow:0 0 0 1px #9deaff8c,0 0 0 5px #02060b,0 0 0 6px #608ec3a1,0 0 56px #399bff7d;z-index:0}
+.auditorium #projection:after{content:'';pointer-events:none;position:absolute;top:101%;left:-2%;width:104%;height:22%;backdrop-filter:blur(13px) saturate(1.7);mask:linear-gradient(#000 66%,transparent)}
+.auditorium.tall #projection{width:min(40dvh,86vw);aspect-ratio:9/16;box-shadow:0 0 0 2px #172850,0 0 0 3px #bffaff,0 0 0 10px #02091bd4,0 0 0 11px #589eae,0 0 90px #2663fe91}
+#player.auditorium video{width:100%;height:100%;max-height:none;object-fit:contain;-webkit-box-reflect:below 8px linear-gradient(transparent 81%,#0005)}
+.auditorium #error{position:absolute;top:43%;background:#030717ef;z-index:4;padding:14px}
+@media(max-aspect-ratio:1/1){#player.auditorium:before{background-size:142% 84%;background-position:center 45%;mask:linear-gradient(transparent,#000 16%,#000 82%,transparent)}.auditorium:not(.tall) #projection{width:96vw}.auditorium .playnav{gap:4vw;font-size:13px}.auditorium .screenbar{background:#00061877}}
+@media(max-width:470px){.screenbar .signal{font-size:9px;letter-spacing:.11em}#theater{font-size:12px;margin-right:9px;padding:6px 9px}}
+@media(max-height:550px){#player.auditorium{grid-template-rows:11% 75% 14%}.auditorium .metadata{display:none}.auditorium #projection{width:min(82vw,122dvh)}.auditorium .playnav{font-size:12px}.auditorium .screenbar{height:100%}#theater{padding:3px 10px}}
+@media(max-height:650px),(max-width:380px){#home .intro .signal{display:flex;width:max-content;line-height:1;font-size:0;gap:0;background:#010b2288;padding:0 6px}#home .signal :is(i,span){display:none}#phase{box-sizing:border-box;width:66px;height:32px;font:600 12px/1 sans-serif;letter-spacing:.05em;padding:5px}}

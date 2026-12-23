@@ -34,6 +34,10 @@
  ball(ship,shell,.06,0,0,.92,.14,.23);ball(ship,screen,.19,.07,.04,.408,.114,.19);
  for(let s of [-1,1]){block(ship,alloy,-.23,0,.32*s,.31,.074,.94).rotation.y=-s*.97;block(ship,tangerine,-.53,.02,.57*s,.5,.09,.11);ball(ship,neon,-.91,.02,.57*s,.22,.039,.042)}
  const plume=ball(ship,neon,-1.1,0,0,.51,.055,.066);
+ const squad=Array.from({length:4},()=>{const craft=ship.clone();scene.add(craft);craft.visible=false;return craft});
+ let fleetStart=-99;
+ addEventListener('fleetEnd',()=>{fleetStart=-99;wake()});
+ addEventListener('convoy',()=>{fleetStart=clock3;wake()});
  const wire=$('#wire'),explode=$('#explode');let separation=0,turn=.2,nod=.09,grip,follow=0,ptx=0,pty=0,blink=0,clock3=0,raf=0,prev=0,dirty=true;
  const pressed=(el,v)=>el.setAttribute('aria-pressed',String(v));
  function lines(on){robot.traverse(o=>{if(o.isMesh)o.material.wireframe=on});pressed(wire,on)}
@@ -63,6 +67,14 @@
   let dt=Math.min((now-prev)*.001,.06);prev=now;if(motion)clock3+=dt;
   const lab=view==='lab'&&body.dataset.lab==='drone',map=view==='atlas';
   robot.visible=lab||bot.offsetWidth>0;ship.visible=view==='home'&&!inTransit;orbs.visible=map;
+  const elapsed=(clock3-fleetStart)/6.8;
+  for(const [i,craft] of squad.entries()){
+   craft.visible=ship.visible&&motion&&elapsed>=0&&elapsed<1;
+   if(!craft.visible)continue;
+   const u=elapsed*1.66-.22-i*.076;
+   craft.position.set(innerWidth*u,-innerHeight*(.235-.095*u+.037*i+.014*Math.sin(u*5)),15-i);
+   craft.scale.setScalar(Math.min(innerWidth,innerHeight)*(i===0?.074:.031));craft.rotation.set(.62,.07,.13);
+  }
   if(robot.visible){
    const rect=(lab?unit:bot).getBoundingClientRect(),x=rect.x+rect.width*.5,y=rect.y+rect.height*.5;
    const scale=Math.min(rect.width,rect.height)/(lab?5.35:3.05);
@@ -70,12 +82,26 @@
    const dx=motion?(ptx-x)/innerWidth:0,dy=motion?(pty-y)/innerHeight:0;
    robot.rotation.set(lab?nod:dy*.51,lab?turn:dx*.92,lab?0:.064*Math.cos(clock3*1.3));
    for(const [i,eye] of eyes.entries()){eye.scale.y=(motion&&(clock3%4.3<.12||clock3<blink))?.035:.198;eye.position.x=(i-.5)*.556+(lab?0:dx*.087)}
+   const mood=lab?'':bot.dataset.mood,asleep=mood==='sleep',held=mood==='held';
+   if(motion&&!lab){
+    robot.rotation.x+=asleep?.46:held?-.32:0;
+    robot.rotation.z+=held?.31*Math.sin(clock3*21):mood==='cross'?.15*Math.sin(clock3*16):mood==='happy'?.16*Math.sin(clock3*7):0;
+    robot.position.y+=scale*(asleep?-.18:held?.13*Math.sin(clock3*13):mood==='happy'?.23*Math.abs(Math.sin(clock3*5)):0);
+   }
+   for(const [i,eye] of eyes.entries()){
+    const side=i?1:-1;
+    eye.rotation.z=mood==='cross'?-.77*side:mood==='happy'?.39*side:0;
+    eye.scale.x=asleep?.125:held?.12:.087;
+    if(asleep)eye.scale.y=.018;else if(mood==='cross')eye.scale.y=.125;
+   }
+   antenna.rotation.z=held?.25*Math.sin(clock3*19):asleep?.25:.02*Math.sin(clock3*2);
+   neon.color.setHex(mood==='cross'?0xff6633:asleep?0x7589ad:0x70faff);
    const target=lab?separation:0;for(const {p,shift}of parts)p.position.lerp(shift.clone().multiplyScalar(target),motion?.135:1);
    if(!lab&&shell.wireframe)lines(false);
   }
   if(ship.visible){const w=innerWidth,h=innerHeight,zoom=motion?Math.min(1,Math.max(0,(follow-clock3)*1.8),Math.max(0,(clock3-follow+3)*1.8)):0;
    const a=(clock3*.028+.44)%1,x=w*((a*1.32-.16)*(1-zoom)+zoom*.49),y=h*(.196+.038*Math.cos(a*6.28)+zoom*.098),scale=Math.min(w,h)*(.05+.135*zoom);
-   if(motion&&!zoom)sound.passing(x/w);ship.position.set(x,-y,10);ship.rotation.set(.51+.28*Math.sin(clock3*.4),-.27,.21);ship.scale.setScalar(scale);plume.scale.x=.51+.15*Math.sin(clock3*15.);
+   if(motion&&!zoom)sound.passing(x/w);ship.position.set(x,-y,10);ship.rotation.set(.51+.28*Math.sin(clock3*.4),-.27,.21);ship.scale.setScalar(scale);plume.scale.x=.51+.42*(window.novaPower||0)+.15*Math.sin(clock3*15.);
    shipHit.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
   }
   if(map){const r=sky.getBoundingClientRect();for(const {obj,f,globe} of planets){let p=points.find(g=>g.film===f);obj.visible=!!p;if(!p)continue;
