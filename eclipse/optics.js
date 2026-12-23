@@ -146,7 +146,7 @@ const optics=(()=>{
  }
  let mapBox=[0,0,1,1],src='';
  function measure(){
-  const w=innerWidth,h=innerHeight,dpr=Math.min(1.5,devicePixelRatio,1920/w,1450/h);
+  const w=innerWidth,h=innerHeight,dpr=Math.min(1.5,devicePixelRatio,1920/w,1450/h)*(window.novaScale||1);
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);gl?.viewport(0,0,canvas.width,canvas.height);
   petite=matchMedia('(max-aspect-ratio:4/5)').matches;const narrow=w/h<=1.25;
   const ratio=petite?1330/1100:16/9, bh=petite?.59*h:h, sw=Math.max(w,bh*ratio)*1.04,sh=sw/ratio;
@@ -164,14 +164,16 @@ const optics=(()=>{
  }
  function run(now){frame=0;if(!ready||!render||document.hidden||document.querySelector('dialog').open)return;
   if(!['home','atlas'].includes(document.body.dataset.view)&&!document.body.classList.contains('outbound'))return;
+  if(!frozen&&now-prev<(window.novaFrame||0)){wake();return}
   const dt=Math.min(.05,(now-prev)*.001);prev=now;if(!frozen){phase+=dt;turn+=(tx-turn)*.082;pitch+=(ty-pitch)*.082;lock+=(Number(hot.matches(':hover,:focus-visible'))-lock)*.1;light=Math.max(0,light-dt*1.7)}
   render();if(!frozen)wake();
  }
  function wake(){if(!frame)frame=requestAnimationFrame(run)}
+ addEventListener('parallax',e=>{[tx,ty]=e.detail});
  addEventListener('pointermove',e=>{tx=e.clientX/innerWidth*2-1;ty=e.clientY/innerHeight*2-1});
  document.addEventListener('pointerleave',()=>tx=ty=0);document.addEventListener('visibilitychange',wake);document.querySelector('dialog').addEventListener('close',wake);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;delete canvas.dataset.ready});canvas.addEventListener('webglcontextrestored',()=>{src='';setup();measure()});
  if(gl)try{setup()}catch(e){console.warn('光学层回退',e.message)}
- addEventListener('resize',measure);measure();
+ addEventListener('resize',measure);addEventListener('resolution',measure);measure();
  return {wake,set gravity(x){gravity=x;wake()},set sun(x){solar=x;wake()},set energy(x){energy=x},set burst(x){burst=x;wake()},flash(){light=1;wake()},set map(r){mapBox=r;wake()},set travel(v){amount=v;wake()},pause(stop){frozen=stop;if(stop)turn=pitch=light=lock=0;wake()}};
 })();

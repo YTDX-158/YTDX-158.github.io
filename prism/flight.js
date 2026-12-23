@@ -40,14 +40,15 @@ const flight=(()=>{
  for(let i=0;i<n;i++)for(let a=0;a<=1;a++){pairs.set(buf.subarray(4*i,4*i+4),i*10+a*5);pairs[10*i+a*5+4]=a}
  gl.bindBuffer(gl.ARRAY_BUFFER,rayBuffer);gl.bufferData(gl.ARRAY_BUFFER,pairs,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);
  function rays(){gl.useProgram(ray);gl.uniform1f(rl.phase,t);gl.uniform1f(rl.warp,burst);gl.uniform1f(rl.dist,speed);gl.uniform2f(rl.pointer,x,-y);gl.uniform1f(rl.aspect,innerWidth/innerHeight);gl.uniform1f(rl.dpr,1);gl.bindBuffer(gl.ARRAY_BUFFER,rayBuffer);gl.enableVertexAttribArray(tails);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,20,0);gl.vertexAttribPointer(tails,1,gl.FLOAT,false,20,16);gl.drawArrays(gl.LINES,0,n*2);gl.disableVertexAttribArray(tails);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,0,0)}
- function size(){let dpr=Math.min(devicePixelRatio,1.3,1800/innerWidth);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(loc.view,canvas.width,canvas.height);gl.uniform1f(loc.dpr,dpr);gl.uniform1f(loc.aspect,innerWidth/innerHeight)}
- addEventListener('resize',size);size();draw=()=>{gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(loc.phase,t);gl.uniform1f(loc.dist,speed);gl.uniform1f(loc.warp,burst);gl.uniform2f(loc.pointer,x,-y);gl.drawArrays(gl.POINTS,0,n);if(burst>.02)rays()};canvas.dataset.ready='true';
+ function size(){let dpr=Math.min(devicePixelRatio,1.3,1800/innerWidth)*(window.novaScale||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(loc.view,canvas.width,canvas.height);gl.uniform1f(loc.dpr,dpr);gl.uniform1f(loc.aspect,innerWidth/innerHeight)}
+ addEventListener('resolution',size);addEventListener('resize',size);size();draw=()=>{gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(loc.phase,t);gl.uniform1f(loc.dist,speed);gl.uniform1f(loc.warp,burst);gl.uniform2f(loc.pointer,x,-y);gl.drawArrays(gl.POINTS,0,Math.round(n*(window.novaDensity||1)));if(burst>.02)rays()};canvas.dataset.ready='true';
  }
  try{setup()}catch(e){console.warn('Particle fallback:',e.message)}
  let mx=-100,my=-100;
  addEventListener('pointermove',e=>{if(stopped||e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;tx=mx/innerWidth*2-1;ty=my/innerHeight*2-1;xy.textContent='X '+String(Math.round(mx)).padStart(4,'0')+'　Y '+String(Math.round(my)).padStart(4,'0');cursor.classList.toggle('hot',!!e.target.closest('button,a,input'));cursor.style.opacity=1});
+ addEventListener('parallax',e=>{[tx,ty]=e.detail});
  document.addEventListener('pointerleave',()=>{cursor.style.opacity=0;tx=ty=0;mx=my=-100});
- const frame=now=>{if(stopped||document.hidden||$('#player').open){run=0;return}run=requestAnimationFrame(frame);if(now-last<15)return;
+ const frame=now=>{if(stopped||document.hidden||$('#player').open){run=0;return}run=requestAnimationFrame(frame);if(now-last<(window.novaFrame||15))return;
  const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;speed+=dt*(.024+burst*1.85);burst=Math.max(0,burst-dt*1.35);
  x+=(tx-x)*.072;y+=(ty-y)*.072;
  if(Math.abs(x-tx)+Math.abs(y-ty)>.0001){root.style.setProperty('--px',(-x*12).toFixed(2)+'px');root.style.setProperty('--py',(-y*9).toFixed(2)+'px')}

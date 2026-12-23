@@ -1,5 +1,5 @@
 // 单个透明三维视口：向导、舰艇、星图和实验室共用模型与资源。
-(()=>{
+function mountModels(){
  const T=window.THREE,canvas=$('#models'),bot=$('#guideBot'),unit=$('#unit'),shipHit=$('#skiff');
  let renderer;
  try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})}catch{body.classList.add('flat');return}
@@ -61,9 +61,10 @@
   if(f.detail){const hoop=halo(obj,i===0?gold:neon,0,0,0,1.38,.047);hoop.rotation.set(1.27,.3,.4);ball(obj,neon,1.47,.38,0,.118,.118,.118)}
   return {obj,globe,f};
  });
- function resize(){renderer.setPixelRatio(Math.min(1.6,devicePixelRatio,2000/innerWidth));renderer.setSize(innerWidth,innerHeight,false);cam.right=innerWidth;cam.bottom=-innerHeight;cam.top=0;cam.updateProjectionMatrix();wake()}
+ function resize(){renderer.setPixelRatio(Math.min(1.8,devicePixelRatio,2100/innerWidth)*(window.novaScale||1));renderer.setSize(innerWidth,innerHeight,false);cam.right=innerWidth;cam.bottom=-innerHeight;cam.top=0;cam.updateProjectionMatrix();wake()}
  function wake(){dirty=true;if(!raf)raf=requestAnimationFrame(draw)}
  function draw(now){raf=0;if(document.hidden||player.open)return;
+  if(!dirty&&motion&&now-prev<(window.novaFrame||0)){raf=requestAnimationFrame(draw);return}
   let dt=Math.min((now-prev)*.001,.06);prev=now;if(motion)clock3+=dt;
   const lab=view==='lab'&&body.dataset.lab==='drone',map=view==='atlas';
   robot.visible=lab||bot.offsetWidth>0;ship.visible=view==='home'&&!inTransit;orbs.visible=map;
@@ -84,6 +85,10 @@
    for(const [i,eye] of eyes.entries()){eye.scale.y=(motion&&(clock3%4.3<.12||clock3<blink))?.035:.198;eye.position.x=(i-.5)*.556+(lab?0:dx*.087)}
    const mood=lab?'':bot.dataset.mood,asleep=mood==='sleep',held=mood==='held';
    if(motion&&!lab){
+    const curious=bot.dataset.interest==='film',fleet=body.dataset.phenomenon==='fleet';
+    if(curious){robot.rotation.z-=.26;robot.position.x-=scale*.19;robot.rotation.x+=.22}
+    if(fleet){robot.rotation.y=(elapsed-.5)*1.52;robot.rotation.x-=.4}
+    if(bot.dataset.interest==='dizzy')robot.rotation.z+=.41*Math.sin(clock3*11);
     robot.rotation.x+=asleep?.46:held?-.32:0;
     robot.rotation.z+=held?.31*Math.sin(clock3*21):mood==='cross'?.15*Math.sin(clock3*16):mood==='happy'?.16*Math.sin(clock3*7):0;
     robot.position.y+=scale*(asleep?-.18:held?.13*Math.sin(clock3*13):mood==='happy'?.23*Math.abs(Math.sin(clock3*5)):0);
@@ -110,6 +115,13 @@
   renderer.render(scene,cam);dirty=false;if(motion&&(robot.visible||ship.visible||map))raf=requestAnimationFrame(draw);
  }
  for(const event of ['room','motionchange','position3d','labtab','resize3d'])addEventListener(event,wake);
- document.addEventListener('visibilitychange',wake);player.addEventListener('close',wake);addEventListener('resize',resize);addEventListener('scroll',wake,true);
+ document.addEventListener('visibilitychange',wake);player.addEventListener('close',wake);addEventListener('resize',resize);addEventListener('resolution',resize);addEventListener('scroll',wake,true);
  new ResizeObserver(wake).observe(unit);resize();body.classList.add('has3d');
-})();
+}
+// 引擎迟到时仍可先导航和放映；下载异常时保留二维星点和文字入口。
+if(window.THREE)mountModels();
+else {
+ const engine=$('#engine');
+ engine.addEventListener('load',mountModels,{once:true});
+ addEventListener('load',()=>{if(!window.THREE)body.classList.add('flat')},{once:true});
+}

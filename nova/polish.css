@@ -1,0 +1,59 @@
+/* 透明容器不吃掉负 Z 片卡的点击。拖动仍归外层舞台。 */
+#ring,#tiles{pointer-events:none}
+#ring .panel,#tiles .cell:not(.spare){pointer-events:auto}
+#tiles[data-mode=type] .cell{pointer-events:none}
+#ring .panel{transform:translate(-50%,-50%) translate3d(var(--dx),0,var(--dz)) rotateY(var(--rot)) scale(var(--side,1))}
+#ring .panel:not(.current) .icon{pointer-events:none}
+#ring .panel:not(.current):hover,#tiles .cell:not(.spare):hover{filter:brightness(1.14);border-color:#c7ffff}
+#ring .panel.current,#tiles .cell.prime{box-shadow:0 0 0 3px #061227b8,0 0 0 4px #9efbff57,0 12px 56px #041b3d88,0 0 28px #57daff5e}
+#inspect,.spec,#lab #studio,#mixer,#observatory,#coach{border-color:#a4deff54;background:linear-gradient(115deg,#214a69a6,transparent 27%),linear-gradient(153deg,#0b1c3add,#050d22ec 65%,#222450cb);box-shadow:inset 0 1px #ceffff59,inset 0 -1px #62adfb33,0 18px 48px #02091769;backdrop-filter:blur(18px) saturate(1.35)}
+#inspect:before,.spec:before,#studio:before,#mixer:before{content:'';position:absolute;inset:0 auto auto 0;width:26%;height:2px;background:linear-gradient(90deg,var(--ice),transparent);pointer-events:none}
+.spec,#studio,#mixer{position:relative}
+#inspect h3,#name,.metadata h2{text-wrap:balance}
+#clock,#step,#seen,#sector,.metadata,.boarding{font-variant-numeric:tabular-nums}
+#sky .starNode:disabled b{color:#c4ccda;background:radial-gradient(circle at 30% 22%,#586172,#293343 45%,#101527 73%);border:1px solid #8d9ca992;box-shadow:inset 1px 1px 2px #c4dbf937,inset -3px -3px 5px #03061166,0 3px 6px #0006}
+#sky .starNode:disabled{opacity:.77}
+#sky:has(.starNode:enabled:hover) .starNode:disabled{opacity:.39}
+#sky .starNode:enabled:focus-visible{outline:2px solid #fff;outline-offset:6px;border-radius:50%}
+#inspect .readout{color:#b7faff}#lensPlay{overflow:hidden}
+body:not(.still) #lensPlay img{transition:scale .65s cubic-bezier(.2,.68,.28,1)}
+#lensPlay:hover img{scale:1.05}
+#quality{color:#daf8ff;background:#07132b;border:1px solid #a6eaff67;padding:5px 8px;font:inherit;min-height:32px}
+.renderRow{padding:8px 0;border-block:1px solid #70d6ff32;margin-block:5px}.renderRow output{font-size:11px;opacity:.86}
+#observatory .renderRow{justify-content:flex-start;gap:12px;flex-wrap:wrap}
+#tiltSwitch{margin-left:auto}#tiltSwitch[aria-pressed=true]{color:var(--ice);text-decoration:underline}
+#observatory{max-height:calc(100dvh - 24px);overflow:auto}
+body:not(.still) :is(.glass,.start,.select button,#modes button,#labtabs button,.pathsInfo button,#theater,#chain){transition:scale .15s,box-shadow .25s,background-color .25s,color .2s}
+body:not(.still) :is(.glass,.start,.select button,#modes button,#labtabs button,.pathsInfo button,#theater,#chain):active{scale:.955;box-shadow:inset 0 2px 10px #051d3644}
+:is(button,a,select):focus-visible{outline:2px solid #fff;outline-offset:3px}
+#chain{font-size:13px;border:1px solid var(--edge);padding:7px 11px;color:#dceaff;margin-left:auto;white-space:nowrap}
+#chain[aria-pressed=true],.pathsInfo button[aria-pressed=true]{background:var(--ice);color:#021526}
+#theater{margin-left:8px}
+#buffer,#restartFilm,#upNext{position:absolute;left:50%;transform:translateX(-50%);z-index:3;max-width:94%;background:#03152af5;border:1px solid #8aeaff99;color:#daffff;padding:9px 13px;font-size:13px;text-align:center;text-wrap:balance;box-shadow:0 6px 18px #02061799}
+.returnLight{position:fixed;left:50%;top:50%;width:min(76vw,92vh);height:min(46vw,54vh);object-fit:contain;pointer-events:none;z-index:12}
+#player.tall video{touch-action:pan-x pinch-zoom}
+#buffer{top:34%;pointer-events:none}#restartFilm{top:7%;width:max-content}#upNext{top:39%;width:max-content}
+.auditorium :is(.screenbar,.metadata,.playnav){transition:opacity .45s}
+.auditorium.quiet :is(.screenbar,.metadata,.playnav):not(:hover,:has(:focus-visible)){opacity:.18}
+.pathsInfo button{color:#ceefff;padding:9px 12px;border:1px solid var(--edge);font-size:13px}
+.pathsInfo a{order:2;margin-block:4px}
+#studio .stepDetail{font-size:14px;color:#e5f5ff;line-height:1.8;min-height:3.6em;border-left:2px solid var(--ice);padding-left:14px}
+.boarding{display:grid;gap:6px;margin:28px 0;padding:16px 20px;border:1px dashed #90daff78;background:#07152fd1;color:#b1dfff;font-size:13px}
+.boarding strong{font-size:20px}.boarding b{font:600 11px Orbit;letter-spacing:.15em}.boarding.issued{color:#ffda9d;border-color:#ffdb9f;background:linear-gradient(120deg,#3e3025e8,#111c35eb)}
+body[data-quality='0'] :is(#comets,#trail,.scan,.telemetry),body[data-quality='0'] .auditorium #projection:after{display:none}
+body[data-quality='0'] :is(.cell,.panel,.auditorium video){-webkit-box-reflect:unset}
+body[data-quality='0'] :is(#inspect,.spec,#lab #studio,#mixer,#observatory,#coach){backdrop-filter:none}
+body:not(.has3d) #skiff{display:none}
+body:not(.has3d) #unit:after{content:'正在连接飞行器…';position:absolute;inset:48% 0 auto;text-align:center;color:var(--ice)}body.flat #unit:after{content:'三维视图不可用，可切换到制作档案'}
+body:not(.has3d) :is(#explode,#wire,#spin){visibility:hidden}
+@media(max-aspect-ratio:1/1){
+ [data-view=reel] #guideBot{bottom:7%;width:54px;right:5%}
+ [data-view=bio] #guideBot{display:none}
+ #quick{scroll-snap-type:x proximity}.quick{scroll-snap-align:start}
+ .pathsInfo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pathsInfo a{grid-column:1/-1}
+ #phase,#more,#less,#resetSky,#labtabs button,#modes button{min-height:33px}
+ #player .screenbar .signal{display:none}#chain{margin-left:0}#theater{margin-right:auto}
+ #player .screenbar{gap:5px}#chain,#theater{padding:6px 8px;font-size:12px}
+}
+@media(max-height:520px){#chain{font-size:12px;padding:3px 8px}#player .screenbar .signal{display:none}#player .screenbar{min-height:30px}}
+@media(max-width:365px){.pathsInfo button{font-size:12px;padding:7px 2px}#observatory .renderRow{gap:5px}}

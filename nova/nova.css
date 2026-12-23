@@ -1,8 +1,9 @@
 /* NOVA：镜头在导航下、交互层上，媒体播放时暂停并隐去。 */
 nav{gap:clamp(15px,2.25vw,64px);left:48%}nav button{letter-spacing:.04em}
+body.hangarReady #hangar{background-image:url(atrium.webp)}
 #hangar,#models,#comets,#shards{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #models{z-index:3}#comets{overflow:hidden}#shards{z-index:6;overflow:hidden}
-#hangar{background:url(atrium.webp) center center/cover;opacity:0;transition:opacity .5s}
+#hangar{background-position:center;background-size:cover;opacity:0;transition:opacity .5s}
 body:is([data-view=matrix],[data-view=lab]) #hangar{opacity:1;transform:scale(1.05) translate(var(--px,0),var(--py,0))}
 body:is([data-view=matrix],[data-view=lab]) #orbit{visibility:hidden}
 body:is([data-view=matrix],[data-view=lab]) .shade{background:linear-gradient(#01081be8,transparent 26%,#02051718 56%,#020314d9 96%)}

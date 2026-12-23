@@ -1,0 +1,151 @@
+'use strict';
+// 视口、粒子、帧间隔一起调整；自动档只在持续掉帧时降低一级，避免来回跳。
+(()=>{
+ const menu=$('#quality'),tier=$('#tier'),names=['流畅','均衡','高','极致'];
+ let current=-1,stamp=0,frames=0,slow=0,fast=0,check=0;
+ const baseline=()=>navigator.connection?.saveData?0:matchMedia('(pointer:coarse)').matches?1:2;
+ function apply(n){
+  const auto=menu.value==='auto';tier.textContent=auto?'当前 · '+names[n]:'';
+  stamp=0;frames=slow=fast=0;
+  if(current!==n){current=n;body.dataset.quality=n;
+   window.novaScale=[.56,.76,.94,1][n];window.novaDensity=[.32,.58,.85,1][n];window.novaFrame=[31,21,15,0][n];
+   dispatchEvent(new Event('resolution'));
+  }
+ }
+ function monitor(t){
+  check=0;if(menu.value!=='auto'||document.hidden||!motion||player.open)return;
+  if(!stamp||inTransit){stamp=t;frames=0}
+  if(t-stamp>=2400){const fps=frames*1000/(t-stamp);stamp=t;frames=0;
+   slow=fps<26?slow+1:0;fast=fps>53?fast+1:0;
+   if(slow>=2&&current>0)apply(current-1);
+   else if(fast>=5&&current<baseline())apply(current+1);
+  }
+  check=requestAnimationFrame(monitor);
+ }
+ function start(){cancelAnimationFrame(check);stamp=frames=slow=fast=0;check=requestAnimationFrame(monitor)}
+ try{const pref=localStorage.getItem('nova-tier');if(['0','1','2','3'].includes(pref))menu.value=pref}catch{}
+ function update(){apply(menu.value==='auto'?baseline():+menu.value);start()}
+ menu.onchange=()=>{try{localStorage.setItem('nova-tier',menu.value)}catch{}update();sound.cue('tap')};update();
+ document.addEventListener('visibilitychange',start);player.addEventListener('close',start);addEventListener('motionchange',start);addEventListener('room',start);
+ // 体感仅在主动打开时取用相对倾角，不保留传感器数据。
+ const tiltBtn=$('#tiltSwitch');let origin;
+ const orient=e=>{if(e.beta==null||e.gamma==null||!motion||document.hidden||player.open||view!=='home')return;
+  origin??=[e.gamma,e.beta];const a=(screen.orientation?.angle||0)*Math.PI/180,x=e.gamma-origin[0],y=e.beta-origin[1];
+  const clamp=v=>Math.min(1,Math.max(-1,v/24));
+  dispatchEvent(new CustomEvent('parallax',{detail:[clamp(x*Math.cos(a)+y*Math.sin(a)),clamp(y*Math.cos(a)-x*Math.sin(a))]}));
+ };
+ if(navigator.maxTouchPoints&&window.DeviceOrientationEvent&&isSecureContext)tiltBtn.hidden=false;
+ function stop(){removeEventListener('deviceorientation',orient);origin=null;tiltBtn.setAttribute('aria-pressed','false');dispatchEvent(new CustomEvent('parallax',{detail:[0,0]}))}
+ tiltBtn.onclick=async()=>{
+  if(tiltBtn.matches('[aria-pressed=true]'))return stop();
+  if(!motion)return announce('先开启动效，再试体感视差');
+  try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error();
+   addEventListener('deviceorientation',orient);tiltBtn.setAttribute('aria-pressed','true');
+  }catch{stop();announce('体感未开启，仍可用手指探索')}
+ };
+ addEventListener('motionchange',()=>{if(!motion)stop()});addEventListener('orientationchange',()=>origin=null);
+})();
+// 每部影片独立记进度，片源关闭前落盘。连播只遍历当前队列一轮。
+(()=>{
+ const chain=$('#chain'),restart=$('#restartFilm'),next=$('#upNext'),buffer=$('#buffer');
+ let film=null,advance=false,left=0,continuous=false,saved=0,delay,timer,mark=0;
+ const key=f=>'nova-time:'+f.video;
+ function remember(){
+  if(!film||video.readyState<1||video.seeking||!Number.isFinite(video.duration))return;
+  const t=video.currentTime;
+  try{if(video.ended||video.duration-t<5||t<3)localStorage.removeItem(key(film));else localStorage.setItem(key(film),Math.floor(t))}catch{}
+ }
+ function clear(){clearTimeout(delay);clearTimeout(timer);restart.hidden=next.hidden=buffer.hidden=true;player.classList.remove('quiet')}
+ function wait(){clearTimeout(delay);delay=setTimeout(()=>{if(player.open&&!video.paused&&video.readyState<3&&!video.error)buffer.hidden=false},520)}
+ function ready(){clearTimeout(delay);buffer.hidden=true}
+ function lights(){player.classList.remove('quiet');clearTimeout(timer);
+  if(motion&&!video.paused&&player.classList.contains('auditorium'))timer=setTimeout(()=>{if(!video.paused&&!video.ended)player.classList.add('quiet')},2400)
+ }
+ for(const name of ['pointermove','pointerdown','keydown','focusin','click'])player.addEventListener(name,lights);
+ chain.onclick=()=>{continuous=!continuous;left=queue.length-1;chain.setAttribute('aria-pressed',continuous);chain.textContent=continuous?'连播中':'连播'};
+ addEventListener('before-show',()=>{remember();clear()});
+ addEventListener('filmchange',e=>{
+  film=e.detail;if(!advance)left=queue.length-1;advance=false;mark=0;chain.disabled=queue.length<2;
+  try{saved=Number(localStorage.getItem(key(film)))||0}catch{saved=0}
+  wait();
+ });
+ video.addEventListener('loadedmetadata',()=>{
+  if(!film||!saved||saved<3||saved>video.duration-5)return;
+  video.currentTime=saved;restart.hidden=false;restart.textContent='已续播 '+Math.floor(saved/60)+':'+pad(saved%60)+'　·　从头播放';
+ });
+ restart.onclick=()=>{video.currentTime=0;restart.hidden=true;try{localStorage.removeItem(key(film))}catch{}video.play().catch(()=>{})};
+ video.addEventListener('timeupdate',()=>{if(Math.abs(video.currentTime-mark)>2){remember();mark=video.currentTime}if(video.currentTime>saved+5)restart.hidden=true});
+ for(const ev of ['waiting','stalled'])video.addEventListener(ev,wait);
+ for(const ev of ['playing','pause','error','ended'])video.addEventListener(ev,()=>{ready();lights();if(ev==='playing')next.hidden=true});
+ video.addEventListener('ended',()=>{
+  remember();if(!player.open||queue.length<2)return;
+  if(continuous&&left>0&&!document.hidden){left--;advance=true;play(queue,current+1);return}
+  next.textContent='下一部　▶　'+queue[(current+1)%queue.length].title;next.hidden=false;
+ });
+ next.onclick=()=>play(queue,current+1);
+ video.addEventListener('pause',remember);addEventListener('pagehide',remember);document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()});
+ // 竖片的上、下划片避开底部原生播放控件，不接管双指操作。
+ let swipe;
+ video.addEventListener('touchstart',e=>{
+  const p=e.touches[0],r=video.getBoundingClientRect();
+  swipe=player.classList.contains('tall')&&queue.length>1&&e.touches.length===1&&p.clientY<r.bottom-65&&p.clientY>r.top+35?[p.clientX,p.clientY]:null;
+ },{passive:true});
+ video.addEventListener('touchend',e=>{
+  if(!swipe)return;const p=e.changedTouches[0],dx=p.clientX-swipe[0],dy=p.clientY-swipe[1];swipe=null;
+  if(Math.abs(dy)>68&&Math.abs(dy)>2*Math.abs(dx)&&player.open&&!document.fullscreenElement){if(e.cancelable)e.preventDefault();play(queue,current+(dy<0?1:-1))}
+ },{passive:false});
+ video.addEventListener('touchcancel',()=>swipe=null);
+ // 原生 close 也能走同一条清理路径；回到原来的星点或片卡。
+ player.addEventListener('close',()=>{
+  if(player.open)return;const last=film;remember();clear();film=null;swipe=null;
+  const target=player.returnTarget;player.returnTarget=null;
+  if(target?.isConnected&&target.offsetWidth){
+   if(motion&&last&&player.entryFilm===last&&body.dataset.quality!=='0'){
+    const r=target.getBoundingClientRect(),thumb=artwork(last);thumb.className='returnLight';body.append(thumb);
+    const dx=r.left+r.width/2-innerWidth/2,dy=r.top+r.height/2-innerHeight/2;
+    const flightBack=thumb.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:.66},{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+Math.min(.9,r.width/thumb.offsetWidth)+')',opacity:0}],{duration:380,easing:'cubic-bezier(.22,.67,.31,1)'});
+    flightBack.onfinish=flightBack.oncancel=()=>thumb.remove();
+   }
+   if(motion)target.animate([{filter:'brightness(1.6)',scale:'1.06'},{filter:'brightness(1)',scale:'1'}],{duration:480,easing:'ease-out'});target.focus({preventScroll:true})}
+ },true);
+})();
+// 制作档案按真实分工展开，两幅图均为成片剧照。
+(()=>{
+ const steps={
+ 'tianxia-emei':[['重组叙事','原有镜头无法按分镜接起来，我重新安排了叙事次序。'],['补齐镜头','按重新排列的镜头检查画面缺口，补上衔接需要的素材。'],['剪辑','我负责把团队素材剪成这部三分钟的动画。'],['调色','完成剪辑后，我也负责了全片调色。']],
+ 'shaonian-yingxiongmeng':[['剧本','故事让教室日常与幻想场景交替出现。'],['分镜','我把剧本拆成镜头，完成了这部短片的分镜。'],['影像生成','根据分镜生成影像。拖动上面的分隔线，可以对照两个成片画面。'],['成片剪辑','从剧本到最后的剪辑，我独立完成了这部 59 秒的短片。']]
+ };
+ const path=$('.pathsInfo'),caption=make('p','stepDetail');caption.setAttribute('aria-live','polite');path.after(caption);
+ function show(){const f=films.find(f=>f.title===$('#cases [aria-pressed=true]')?.textContent);if(!f)return;
+  path.replaceChildren();const items=steps[f.detail]||[];
+  items.forEach(([name,text],i)=>{let b=make('button','',pad(i+1)+'　'+name);path.append(b);
+   b.onclick=()=>{for(const el of path.querySelectorAll('button'))el.setAttribute('aria-pressed',el===b);caption.textContent=text;if(motion)caption.animate([{opacity:.2,transform:'translateX(9px)'},{opacity:1,transform:'none'}],{duration:290})};
+  });
+  path.querySelector('button')?.click();const link=make('a','',f.title+'　/　制作详情 ↗');link.href='work/'+f.detail+'.html';link.target='_blank';path.append(link);
+ }
+ $('#cases').addEventListener('click',show);show();
+})();
+// 记录到访区域，不存姓名。激活隐藏舱后可在个人页回看登机牌。
+(()=>{
+ const routes=['home','reel','atlas','matrix','index','lab','bio','limen'];let visited=new Set();
+ try{visited=new Set(JSON.parse(localStorage.getItem('nova-rooms')||'[]').filter(n=>routes.includes(n)))}catch{}
+ const pass=make('section','boarding'),code=make('b',''),title=make('strong',''),desc=make('span','');
+ pass.append(code,title,desc);$('.bioBox').append(pass);
+ function stamp(){const prior=visited.size;visited.add(view);
+  try{localStorage.setItem('nova-rooms',JSON.stringify([...visited]))}catch{}
+  const full=visited.size===routes.length;pass.classList.toggle('issued',full);
+  code.textContent='YTDX   /   '+pad(visited.size)+' — 08';title.textContent=full?'全舱通行 · 星际登机牌':'航站足迹';
+  desc.textContent=full?'NOVA　→　白昼回声　 /　已抵达全部八舱':'已到访 '+visited.size+' 个舱室　·　星图中心还有一道门';
+  if(full&&prior<8){announce('全舱通行　·　登机牌已收录在「关于我」');sound.cue('hidden')}
+ }
+ stamp();addEventListener('room',stamp);
+ const bot=$('#guideBot');let timer,look,hops=[];
+ function react(kind,duration){clearTimeout(timer);bot.dataset.interest=kind;timer=setTimeout(()=>delete bot.dataset.interest,duration)}
+ for(const node of $$('.quick,#turntable')){
+  node.addEventListener('pointerenter',()=>{look=setTimeout(()=>{if(!player.open&&motion&&bot.dataset.mood==='idle'&&node.matches(':hover'))react('film',1700)},1150)});
+  node.addEventListener('pointerleave',()=>clearTimeout(look));
+ }
+ addEventListener('room',()=>{clearTimeout(look);delete bot.dataset.interest;const now=performance.now();hops=hops.filter(t=>now-t<3300);hops.push(now);
+  if(hops.length>=4&&motion&&bot.offsetWidth){react('dizzy',1250);hops=[];sound.cue('robot',2)}
+ });
+})();

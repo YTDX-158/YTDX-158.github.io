@@ -35,7 +35,7 @@
   const type=['fleet','solar','rain','transmission','warp'][n];
   body.dataset.phenomenon=type;
   announce(['第七编队　/　正在过境','日冕风暴　/　舷窗已调光','流星雨　/　来自英仙座方向','收到远方信号　·　试试星图中央的黑洞','跃迁尾迹　/　时空短暂弯曲'][n]);
-  sound.cue(['flight','color','shower','robot','jump'][n],n===0?-.97:2);
+  sound.cue(['flight','sunflare','shower','signal','jump'][n],n===0?-.97:2);
   if(motion){
    if(!n)dispatchEvent(new Event('convoy'));
    if(n===1||n===3){const a={value:0};lightEvent=gsap.to(a,{value:n===1?1:.4,duration:1.65,repeat:1,yoyo:true,ease:'sine.inOut',onUpdate(){optics.burst=a.value}})}
@@ -114,7 +114,11 @@
  }
  notes.forEach((n,i)=>{
   const b=make('button','', ['E','F♯','G♯','B','C♯','E⁺','F♯⁺','G♯⁺'][i]);keys.push(b);$('#echoKeys').append(b);
-  b.onclick=()=>{halt();used=true;if(record.length===8)record.shift();record.push(i);strike(i);hint.textContent=record.map(j=>keys[j].textContent).join('　·　')};
+  b.onclick=()=>{halt();used=true;if(record.length===8)record.shift();record.push(i);strike(i);hint.textContent=record.map(j=>keys[j].textContent).join('　·　');
+   if(record.length===8&&record.every((v,j)=>v===defaultSong[j])){
+    hint.textContent='同频成功　·　银星回应了你的旋律';sound.cue('hidden');
+    if(motion){flight.warp(1.52);$('.echoDesk').animate([{filter:'brightness(1)'},{filter:'brightness(1.65)'},{filter:'brightness(1)'}],{duration:1550})}
+   }};
  });
  start.onclick=async()=>{
   if(playback||loading){halt();return}

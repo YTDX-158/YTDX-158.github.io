@@ -56,6 +56,13 @@ function createSoundstage(){
   const [offset,span]=cuts[name],d=Math.min(length,span/rate),at=ctx.currentTime+.006+delay;
   const src=ctx.createBufferSource(),g=ctx.createGain(),pos=ctx.createStereoPanner();
   src.buffer=bank;src.playbackRate.value=rate;
+  // 飞越时靠近升调，掠过中线后降调；平均速率保持原切点。
+  if(tag==='ship'){
+   src.playbackRate.setValueAtTime(rate*1.065,at);
+   src.playbackRate.linearRampToValueAtTime(rate*1.045,at+d*.37);
+   src.playbackRate.linearRampToValueAtTime(rate*.955,at+d*.63);
+   src.playbackRate.linearRampToValueAtTime(rate*.935,at+d);
+  }
   pos.pan.setValueAtTime(clamp(pan),at);pos.pan.linearRampToValueAtTime(clamp(end),at+d);
   const rise=Math.min(attack,d*.42),tail=Math.min(release,d*.48);
   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+rise);
@@ -151,7 +158,7 @@ function createSoundstage(){
     emit(pick('iron'),.14,span*.91,.8,0,0,'fx',.31,.004,.05,'form');break;
    }
    case 'gravity':emit('warp',.27,0,.97,.8,-.8);emit('gate',.237,.97,.79);break;
-   case 'flight':if(allow(key,2600))emit('pass',x?.282:.104,0,1,x||-.9,x?0:.95,'life',3,.14,.47,'ship');break;
+   case 'flight':if(allow(key,2600))emit('pass',x?.235:.115,0,1,x||-.9,x<-.85?.95:x?0:.95,'life',3,.88,1.12,'ship');break;
    case 'unseal':case 'seal':{
     const open=key==='unseal';fade(v=>v.tag==='joint',.04);
     const part=(name,v,t,s,a)=>emit(name,v,t,s,a,-a,'fx',.65,.004,.05,'joint');
@@ -163,6 +170,8 @@ function createSoundstage(){
     emit(pick('radio'),.143,0,1.2,.53,.43,'life',.28);
     chime([[7,14],[11,7,4],[4,11,14],[14,19,7,14]][x%4],.196,.081,.4,'life','felt',.038);break;
    case 'scan':if(allow(key,285))chime([7,14],.078,.064,x);break;
+   case 'sunflare':emit('vent',.18,0,.72,-.73,.56);chime([-5,2,9],.12,.32,.18);break;
+   case 'signal':emit('radio0',.14,0,1.08,-.65,.3,'life');chime([19,14,19],.09,.21,.41);break;
    case 'color':chime([0,7,14],.122,.079,-.24);break;
    case 'hidden':chime([4,7,14,19,16],.17,.117);emit('vent',.11,0,.81,-.6,.6);break;
    case 'shower':
