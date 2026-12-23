@@ -35,8 +35,8 @@ const optics=(()=>{
   bg+=ice*glass*nearGlass*.36;
   if(p.y<0.||p.y>1.||p.x<-.43||p.x>1.)return bg;
   vec4 vessel=texture2D(hull,p);
-  if(spinReady>.5&&p.x>.27334&&p.x<.60666){
-   vec4 wheel=texture2D(rotor,vec2(3.*p.x-.82,p.y));
+  if(spinReady>.5&&p.x>.30334&&p.x<.63666){
+   vec4 wheel=texture2D(rotor,vec2(3.*p.x-.91,p.y));
    vessel=mix(vessel,wheel,wheel.a);
   }
   float sweep=exp(-abs(p.x-.035*p.y-1.06+(age-5.)*.134)*20.);
@@ -251,7 +251,7 @@ const optics=(()=>{
  async function frames(name){
   const key=name==='centrifuge'?'novaRotors':name+'Frames';
   if(!window[key])await new Promise((resolve,reject)=>{
-   const script=document.createElement('script');script.src='nova/'+name+'.js?v=p27';
+   const script=document.createElement('script');script.src='nova/'+name+'.js?v=p28';
    const done=fn=>()=>{clearTimeout(timer);script.remove();fn()};
    const timer=setTimeout(done(reject),30000);script.onload=done(resolve);script.onerror=done(reject);document.head.append(script);
   });
