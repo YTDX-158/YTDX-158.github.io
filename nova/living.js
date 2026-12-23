@@ -22,33 +22,68 @@
  addEventListener('resize',()=>{if(!menu.hidden)showMenu(true)});
  for(const b of $$('#phases button'))b.onclick=()=>{fixed=b.dataset.phase;skyTime();sound.cue('color')};
  skyTime();setInterval(skyTime,30000);
- // 随机事件互斥、可手动触发，切页或放映时回收。
+ // 一次只接收一个信号；切舱、切后台和主动停止都废弃在途的异步召唤。
+ const call=$('#voyager'),caption=call.querySelector('span');
+ let serial=0,pending=false,nextPass=0,firstSignal=true;
  function clearEvent(){
+  ++serial;pending=false;caption.textContent='召唤远航者号';
   clearTimeout(eventEnd);lightEvent?.kill();optics.burst=0;delete body.dataset.phenomenon;
-  dispatchEvent(new Event('fleetEnd'));
+  if(optics.voyage!==null){optics.voyage=null;dispatchEvent(new Event('fleetEnd'));rest()}
  }
+ function home(){return view==='home'&&!inTransit&&!document.hidden&&!player.open}
+ async function summon(manual){
+  if(!home())return;
+  if(!motion){if(manual)announce('动效已暂停　/　请先开启动效');return}
+  clearEvent();const ticket=serial;pending=true;caption.textContent='取消召唤';
+  if(manual)announce('正在接通　/　YTDX–01');
+  try{await optics.prepare()}catch{
+   if(ticket===serial){clearEvent();if(manual)announce('未能接通远航者号　/　稍后再试')}
+   return;
+  }
+  if(ticket!==serial||!home()||!motion)return;
+  pending=false;caption.textContent='结束过境';nextPass=performance.now()+240000;
+  clearTimeout(snooze);if(bot.dataset.mood==='sleep')calm();
+  body.dataset.phenomenon='fleet';optics.voyage=performance.now();
+  dispatchEvent(new Event('voyager'));announce('远航者号　/　正在通过本站');
+  eventEnd=setTimeout(clearEvent,22000);
+ }
+ call.onclick=()=>{
+  showMenu(false);phase.focus({preventScroll:true});
+  if(pending||optics.voyage!==null){clearEvent();announce('通讯结束　/　恢复巡航')}
+  else summon(true);
+  schedule();
+ };
  function trigger(manual=false){
-  if(view!=='home'||inTransit||document.hidden||player.open||(!manual&&!motion))return;
+  if(!home()||(!manual&&!motion))return;
+  if(!manual){
+   if(pending||optics.voyage!==null||body.classList.contains('tracking'))return;
+   const chance=firstSignal?.32:.085;firstSignal=false;
+   if(performance.now()>nextPass&&Math.random()<chance){summon(false);return}
+  }
   clearEvent();let n;
-  do{n=Math.random()<.09?4:Math.floor(Math.random()*4)}while(n===lastEvent||n===0&&body.classList.contains('flat'));
+  do{n=Math.random()<.09?3:Math.floor(Math.random()*3)}while(n===lastEvent);
   lastEvent=n;
-  const type=['fleet','solar','rain','transmission','warp'][n];
+  const type=['solar','rain','transmission','warp'][n];
   body.dataset.phenomenon=type;
-  announce(['第七编队　/　正在过境','日冕风暴　/　舷窗已调光','流星雨　/　来自英仙座方向','收到远方信号　·　试试星图中央的黑洞','跃迁尾迹　/　时空短暂弯曲'][n]);
-  sound.cue(['flight','sunflare','shower','signal','jump'][n],n===0?-.97:2);
+  announce(['日冕风暴　/　舷窗已调光','流星雨　/　来自英仙座方向','收到远方信号　·　试试星图中央的黑洞','跃迁尾迹　/　时空短暂弯曲'][n]);
+  sound.cue(['sunflare','shower','signal','jump'][n],2);
   if(motion){
-   if(!n)dispatchEvent(new Event('convoy'));
-   if(n===1||n===3){const a={value:0};lightEvent=gsap.to(a,{value:n===1?1:.4,duration:1.65,repeat:1,yoyo:true,ease:'sine.inOut',onUpdate(){optics.burst=a.value}})}
-   if(n===4){flight.warp(1.8);optics.flash()}
+   if(type==='solar'||type==='transmission'){const a={value:0};lightEvent=gsap.to(a,{value:n===0?1:.4,duration:1.65,repeat:1,yoyo:true,ease:'sine.inOut',onUpdate(){optics.burst=a.value}})}
+   if(type==='warp'){flight.warp(1.8);optics.flash()}
   }
   eventEnd=setTimeout(clearEvent,7100);
  }
  function schedule(){
   clearTimeout(eventTimer);
-  if(view!=='home'||document.hidden||player.open||!motion)return;
+  if(!home()||!motion)return;
   eventTimer=setTimeout(()=>{if(menu.hidden&&$('#coach').hidden)trigger();schedule()},19000+Math.random()*26000);
  }
+ addEventListener('leaveHome',clearEvent);
+ $('#lens').addEventListener('webglcontextlost',clearEvent);
  $('#eventNow').onclick=()=>{showMenu(false);trigger(true);schedule()};schedule();
+ function direct(){if(location.hash==='#voyager'&&home())summon(true)}
+ addEventListener('hashchange',direct);
+ if(document.readyState==='complete')direct();else addEventListener('load',direct,{once:true});
  // 小仰的触摸区域就是三维模型的追踪锚点；不让松手后的合成点击误开对话。
  let hand,ignoreClick=false,snooze,smile,wakeTimer;
  function mood(name){bot.dataset.mood=name;label.textContent=({sleep:'Z z z',held:'松手！',cross:'哎呀！',happy:'你好！',wake:'我在！'})[name]||'YA–01';dispatchEvent(new Event('position3d'))}
@@ -57,7 +92,7 @@
  function rest(e){
   if(e?.type==='pointermove'&&performance.now()-lastMove<380)return;
   lastMove=performance.now();clearTimeout(snooze);
-  if(!motion||player.open||document.hidden||!bot.offsetWidth)return;
+  if(!motion||player.open||document.hidden||!bot.offsetWidth||optics.voyage!==null)return;
   if(bot.dataset.mood==='sleep'){mood('wake');sound.cue('robot',1);clearTimeout(smile);smile=setTimeout(calm,1150)}
   snooze=setTimeout(()=>{if(!hand&&!player.open&&motion&&$('#coach').hidden&&bot.offsetWidth)mood('sleep')},20000);
  }

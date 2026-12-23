@@ -9,7 +9,10 @@ body[data-view=home] .world:after{opacity:calc(.11 + .18 * var(--energy,0))}
 body[data-phenomenon=rain] #comets i{animation-duration:1.6s!important;filter:brightness(2)}
 body[data-phenomenon=transmission] #beacon i{animation-duration:.69s;scale:1.25}
 body[data-phenomenon=solar] .sight{opacity:1}
-#observatory{position:fixed;z-index:14;max-width:calc(100vw - 20px);width:350px;background:linear-gradient(130deg,#0d2749fa,#04071ef7);border:1px solid #6decff69;box-shadow:0 9px 36px #000b,inset 0 0 26px #3aa1ff12;backdrop-filter:blur(23px);padding:12px 16px;font-size:13px;letter-spacing:.08em}
+#voyager{margin:9px 0 3px;width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 11px;color:#ebfcff;border:1px solid #83e6ff63;background:linear-gradient(110deg,#115279a8,#30246270);letter-spacing:.09em}
+#voyager small{font:10px monospace;color:var(--ice)}#voyager:hover{border-color:var(--ice)}
+body[data-phenomenon=fleet] #skiff{display:none!important}
+#observatory{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;position:fixed;z-index:14;max-width:calc(100vw - 20px);width:350px;background:linear-gradient(130deg,#0d2749fa,#04071ef7);border:1px solid #6decff69;box-shadow:0 9px 36px #000b,inset 0 0 26px #3aa1ff12;backdrop-filter:blur(23px);padding:12px 16px;font-size:13px;letter-spacing:.08em}
 #observatory>div{display:flex;align-items:center;justify-content:space-between;gap:3px}
 #observatory b,#eventNow{color:var(--ice)}#observatory button{min-height:36px}#envClose{width:35px;font-size:20px}
 #phases{margin:8px 0 14px}#phases button{font-size:12px;background:#081c39;border:1px solid var(--edge);flex:1}#phases button:first-child{flex:1.6}#phases button[aria-pressed=true]{color:#031326;background:var(--ice)}
@@ -63,3 +66,29 @@ body[data-view=limen] :is(.world,#models,#comets){visibility:hidden}
 @media(max-width:470px){.screenbar .signal{font-size:9px;letter-spacing:.11em}#theater{font-size:12px;margin-right:9px;padding:6px 9px}}
 @media(max-height:550px){#player.auditorium{grid-template-rows:11% 75% 14%}.auditorium .metadata{display:none}.auditorium #projection{width:min(82vw,122dvh)}.auditorium .playnav{font-size:12px}.auditorium .screenbar{height:100%}#theater{padding:3px 10px}}
 @media(max-height:650px),(max-width:380px){#home .intro .signal{display:flex;width:max-content;line-height:1;font-size:0;gap:0;background:#010b2288;padding:0 6px}#home .signal :is(i,span){display:none}#phase{box-sizing:border-box;width:66px;height:32px;font:600 12px/1 sans-serif;letter-spacing:.05em;padding:5px}}
+
+/* 过境时让出一条航道；入口和片单保留在前景。 */
+body[data-view=home]:not(.still) .shade{transition:opacity 1.7s}
+body[data-phenomenon=fleet] .shade{opacity:.44}
+body[data-phenomenon=fleet] #home .signal{width:max-content;background:#020b20ed;box-shadow:0 0 12px 5px #020b20ce}
+body[data-phenomenon=fleet] #phase{color:#fff}
+@media(min-aspect-ratio:4/5) and (min-height:551px){
+ body:not(.still) #home .intro{transform-origin:left center;transition:translate 1.7s,scale 1.7s}
+ body[data-phenomenon=fleet] #home .intro{translate:0 10.6vh;scale:.71}
+}
+@media(orientation:landscape) and (max-height:550px){
+ body:not(.still) #home .intro{transform-origin:left center;transition:translate 1.5s,scale 1.5s}
+ body[data-phenomenon=fleet] #home .intro{translate:0 4vh;scale:.78}
+}
+@media(max-aspect-ratio:4/5){
+ body:not(.still) #beacon{transition:translate 1.8s}
+ body[data-phenomenon=fleet] #beacon{translate:0 8vh}
+ body[data-phenomenon=fleet] #beacon span{top:30%;left:92%;transform:none}
+ @media(max-height:700px){
+  body[data-phenomenon=fleet] #beacon{translate:0 0}
+  body[data-phenomenon=fleet] #beacon span{left:86%}
+  body[data-phenomenon=fleet] #home .intro{pointer-events:none}
+  body[data-phenomenon=fleet] #home .intro button{pointer-events:auto}
+ }
+ body[data-phenomenon=fleet] .shade{opacity:.82}
+}

@@ -78,7 +78,7 @@ function go(to,initial=false){
  if(document.activeElement===body||document.activeElement.closest('.screen[hidden]'))($('nav button[aria-current]')||$('#returnSky')).focus({preventScroll:true});
 }
 for(const b of $$('[data-go]'))b.onclick=()=>go(b.dataset.go);
-let cooldown=0;addEventListener('wheel',e=>{if(e.ctrlKey||player.open||inTransit||e.target.closest('#quick')||performance.now()<cooldown)return;const dy=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(dy)<5)return;if(view==='home'&&dy>0){go('reel');cooldown=performance.now()+950}else if(view==='reel'){rotate(Math.sign(dy));cooldown=performance.now()+490}},{passive:true});
+let cooldown=0;addEventListener('wheel',e=>{if(e.ctrlKey||player.open||inTransit||e.target.closest('#quick,#observatory')||performance.now()<cooldown)return;const dy=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(dy)<5)return;if(view==='home'&&dy>0){go('reel');cooldown=performance.now()+950}else if(view==='reel'){rotate(Math.sign(dy));cooldown=performance.now()+490}},{passive:true});
 function play(items,k){
  if(!items.length)return;window.dispatchEvent(new Event('before-show'));queue=items;current=(k+queue.length)%queue.length;const f=queue[current];
  const opening=!player.open,origin=view==='atlas'?(body.classList.contains('surveying')?$('#lensPlay'):points[idx]?.el):document.activeElement?.closest('.file,.panel,.quick,.cell,#lensPlay')||(view==='reel'?$('.panel.current'):null);
@@ -107,7 +107,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||player.open)re
 // 飞行期间只开放跳过，抵达或跳过都复用同一套场景状态。
 let inTransit='',journey,noticeTimer;
 function depart(to){
- if(inTransit)return;inTransit=to;body.classList.add('outbound');$('#transit').hidden=false;
+ if(inTransit)return;inTransit=to;dispatchEvent(new Event('leaveHome'));body.classList.add('outbound');$('#transit').hidden=false;
  $('#course').textContent=to==='atlas'?'02   /   STELLAR ATLAS':'01   /   ORBITAL CINEMA';
  for(const el of $$('main,header'))el.inert=true;
  $('#skip').focus({preventScroll:true});sound.cue('jump');flight.warp(1.55);

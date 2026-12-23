@@ -57,7 +57,7 @@ function createSoundstage(){
   const src=ctx.createBufferSource(),g=ctx.createGain(),pos=ctx.createStereoPanner();
   src.buffer=bank;src.playbackRate.value=rate;
   // 飞越时靠近升调，掠过中线后降调；平均速率保持原切点。
-  if(tag==='ship'){
+  if(tag==='ship'||(tag==='voyager'&&name==='pass')){
    src.playbackRate.setValueAtTime(rate*1.065,at);
    src.playbackRate.linearRampToValueAtTime(rate*1.045,at+d*.37);
    src.playbackRate.linearRampToValueAtTime(rate*.955,at+d*.63);
@@ -188,6 +188,44 @@ function createSoundstage(){
   const speed=clamp(Math.abs(dx)/dt*.87,.035,1),pan=e.clientX/innerWidth*2-1;
   emit('vent',.044+.096*speed,0,.64+speed*.9,pan,pan+Math.sign(dx)*.3,'fx',.24,.063,.11);
  }
+ // 独立的过境声部。中途开声从当前画面续接，未来的声音也纳入退出淡出。
+ function voyagerScore(){
+  if(!active||optics.voyage===null)return;
+  const age=(performance.now()-optics.voyage)/1000,now=ctx.currentTime;
+  if(age>=21.8)return;
+  fade(v=>v.tag==='ship',.25);
+  function spot(at,name,v,speed,pan,end=pan,len=3,up=.012,down=.23){
+   if(age<=at)emit(name,v,at-age,speed,pan,end,'fx',len,up,down,'voyager');
+  }
+  for(const at of [.28,1.53]){
+   spot(at,'radio0',.12,1.23,-.55,-.36,.21);
+   spot(at+.03,'bell',.105,1.49,-.33,-.18,.85,.012,.39);
+  }
+  spot(3.1,'cabin',.32,.54,-.9,.05,11,3,3);
+  spot(5.9,'gate',.18,.52,-.62,-.41);
+  spot(8.1,'silk',.17,.58,-.5,.6,10,2,3);
+  spot(10.7,'iron0',.094,.48,-.41,-.12);
+  spot(11.8,'cabin',.43,.62,-.22,.94,10,3,3.4);
+  spot(13.71,'pass',.33,1.61,-.96,.96,1.85,.55,.78);
+  spot(14.65,'pass',.29,1.91,-.96,.96,1.56,.46,.64);
+  spot(15.9,'vent',.14,.35,.22,.8,2,.48,.7);
+  // 低频组，极小的拍频让机舱在舰尾经过时共振。
+  for(const [hz,peak] of [[55,.15],[55.57,.075],[82.41,.063],[110,.043],[164.81,.018]]){
+   const src=ctx.createOscillator(),pos=ctx.createStereoPanner(),g=ctx.createGain();
+   const time=t=>now+Math.max(0,t-age),start=time(2.3),end=time(22);
+   src.frequency.setValueAtTime(hz*(1.027-.0026*age),start);src.frequency.linearRampToValueAtTime(hz*.97,end);
+   pos.pan.setValueAtTime(-.68+.065*age,start);pos.pan.linearRampToValueAtTime(.78,end);
+   g.gain.setValueAtTime(0,start);
+   if(age>2.3)g.gain.linearRampToValueAtTime(peak*Math.min(1,(age-2.3)/9,(22-age)/5),now+.1);
+   for(const [t,v] of [[7,.39],[12,.77],[14,.58],[17,1],[19,.66],[22,0]])if(t>age+.11)g.gain.linearRampToValueAtTime(peak*v,time(t));
+   src.connect(g).connect(pos).connect(bus.fx.dry);
+   const voice={src,g,tag:'voyager',layer:'fx'};voices.add(voice);
+   src.onended=()=>{voices.delete(voice);src.disconnect();g.disconnect();pos.disconnect()};
+   src.start(start);src.stop(end);
+  }
+ }
+ addEventListener('voyager',voyagerScore);
+ addEventListener('fleetEnd',()=>{if(ctx)fade(v=>v.tag==='voyager',.14)});
  function refresh(){
   if(!ctx)return;
   const run=enabled&&!document.hidden&&!player.open;
@@ -203,7 +241,7 @@ function createSoundstage(){
   Promise.all([ctx.resume(),loadBank()]).then(()=>{
    if(token!==serial||!enabled||document.hidden||player.open)return;
    active=true;master.gain.setTargetAtTime(.92,ctx.currentTime,.067);room='';enter(view);
-   clock=setInterval(pulse,172);
+   clock=setInterval(pulse,172);voyagerScore();
    if(powerUp){powerUp=false;cue('power')}
    if(celebrate){celebrate=false;cue('shower')}
    if(pendingKey!==null){playKey(pendingKey);pendingKey=null}

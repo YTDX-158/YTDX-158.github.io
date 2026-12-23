@@ -8,6 +8,52 @@ const optics=(()=>{
  const frag=`precision highp float;
  varying vec2 uv;uniform sampler2D sky;uniform vec4 rect;uniform vec2 visor,aim,ratio;uniform float t,focus,travel,flash,mode,gravity,energy,solar,burst;
  const vec3 ice=vec3(.16,.8,1.0),pink=vec3(.87,.26,1.0);
+ uniform sampler2D hull,rotor;
+ uniform vec4 passage; // center.xy, full width, seconds; zero width disables the pass
+ float helmet(vec2 q){
+  // Both crops share a contour in the 16:9 source space, after head motion.
+  if(ratio.x<1.5)q.x=.32+.68*q.x;
+  float y=q.y;
+  float edge=.709-.135*sqrt(clamp(1.-pow(clamp((.285-y)/.169,0.,1.),2.),0.,1.));
+  edge-=.029*smoothstep(.239,.38,y);
+  edge+=.026*smoothstep(.478,.615,y);
+  float right=.709+.186*sqrt(clamp(1.-pow(clamp((.369-y)/.253,0.,1.),2.),0.,1.));
+  float rim=min(min(q.x-edge,right-q.x),y-.116);
+  return smoothstep(-.006,.004,max(rim,min(q.x-.84,y-.39)));
+ }
+ float jet(vec2 p,vec2 port,float w){
+  vec2 v=p-port;v.y=v.y*.333+v.x*.117;
+  float aft=max(0.,-v.x);
+  return exp(-length(v)*19.)*.53+exp(-abs(v.y)/(w+.053*aft)-aft*11.)*smoothstep(-.02,.018,-v.x)*1.54;
+ }
+ float beacon(vec2 p,vec2 pt){vec2 d=(p-pt)*vec2(3.,1.);return .002/(.001+length(d))+.5*exp(-length(d)*52.);}
+ vec3 transit(vec3 skyColor,vec2 q,float glass){
+  float age=passage.w,gain=smoothstep(1.9,3.8,age)*(1.-smoothstep(19.5,22.,age));
+  vec2 p=(uv-passage.xy)*vec2(1.,ratio.y*3.)/passage.z+.5;
+  vec3 bg=skyColor*(1.-.24*gain);
+  float nearGlass=exp(-abs(p.x-.089)*6.)*gain;
+  bg+=ice*glass*nearGlass*.36;
+  if(p.y<0.||p.y>1.||p.x<-.43||p.x>1.)return bg;
+  vec4 vessel=texture2D(hull,p);
+  if(p.x>.24&&p.x<.54){
+   float k=mod(floor(age*5.),16.);
+   float nextK=mod(k+1.,16.);
+   vec2 tile=vec2(mod(k,4.),floor(k*.25)),nextTile=vec2(mod(nextK,4.),floor(nextK*.25));
+   // Blender crop: 362 × 403 at x=290, from a 1209px-wide projection.
+   vec2 pixel=clamp(vec2((p.x*1209.-290.)/362.,p.y),.002,.998);
+   vec4 wheel=mix(texture2D(rotor,(tile+pixel)*.25),texture2D(rotor,(nextTile+pixel)*.25),fract(age*5.));
+   vessel=mix(vessel,wheel,smoothstep(.24,.267,p.x)*(1.-smoothstep(.506,.54,p.x)));
+  }
+  float sweep=exp(-abs(p.x-.035*p.y-1.06+(age-5.)*.134)*20.);
+  vec3 plate=vessel.rgb*vec3(.72,.83,1.)*(.81+.41*sweep+.17*(1.-p.y));
+  plate+=vec3(.18,.34,.47)*sweep;
+  float heat=jet(p,vec2(.111,.653),.013)+jet(p,vec2(.059,.595),.012)+jet(p,vec2(.09,.481),.009)+jet(p,vec2(.09,.772),.008);
+  vec3 aura=vec3(.09,.5,1.)*heat*(.66+.06*sin(age*16.)+.32*smoothstep(12.,17.,age));
+  aura+=vec3(1.,.085,.015)*(.16+.84*pow(max(0.,cos(age*5.)),16.))*(beacon(p,vec2(.565,.089))+beacon(p,vec2(.22,.258)));
+  aura+=ice*beacon(p,vec2(.908,.332))*(.5+.4*sin(age*7.));
+  aura*=smoothstep(0.,.09,min(p.y,1.-p.y))*smoothstep(-.43,-.26,p.x)*(1.-smoothstep(.95,1.,p.x));
+  return mix(bg,mix(bg,plate,vessel.a)+aura,gain*(1.-helmet(q)));
+ }
  float hash(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  // 相机沿光筒前进，远近环和射线按深度投影。
@@ -56,6 +102,7 @@ const optics=(()=>{
   float mask=1.-smoothstep(.73,1.05,length(lens));
   q-=mask*(aim*.012+drift*.56+vec2(.003*sin(32.*v.y+t),0.));
   vec3 col=texture2D(sky,q).rgb;
+  if(q.y<0.)col=mix(col,texture2D(sky,vec2(.07+uv.x*.21,-q.y)).rgb,smoothstep(0.,.045,-q.y));
   vec2 reflectUV=vec2(.18,.37)+lens*vec2(.11,.107)-aim*.057+vec2(.041*sin(.32*t),.019*cos(.39*t));
   col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56);
   // 四种光照使用同一份原画，亮度主要作用于轮廓亮部和地平线。
@@ -68,6 +115,7 @@ const optics=(()=>{
   col+=sun*(.015+.027*warm+.015*energy+.115*burst)/(.067+dist)*(.32+.68*smoothstep(.02,.67,lum));
   col+=sun*(.5*burst+energy*.12)*mask;
   if(solar>2.5)col*=vec3(.94,.94,1.05);
+  if(passage.z>0.)col=transit(col,q,mask);
   float line=abs(lens.y+.064*cos(lens.x*3.+t*.7)+.08*aim.y);
   float sweep=abs(fract((lens.x+lens.y*.32)*.21-t*.18)-.5);
   float beam=(.26+.8*focus+3.*travel)*(.04/(.04+line)+.5*exp(-sweep*44.));
@@ -116,11 +164,49 @@ const optics=(()=>{
   return ()=>{
    gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    attr.forEach((id,i)=>{gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,i===2?2:3,gl.FLOAT,false,32,i*12)});
-   gl.uniform2f(loc[0],box[0]+center[0]*box[2]+.085*box[3]*innerHeight/innerWidth,box[1]+(center[1]+.024)*box[3]);
+   gl.uniform2f(loc[0],box[0]+center[0]*box[2]+.085*box[3]*innerHeight/innerWidth,box[1]+drop+(center[1]+.024)*box[3]);
    gl.uniform2f(loc[1],box[3]*innerHeight/innerWidth,box[3]);gl.uniform1f(loc[2],phase);
    gl.enable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,arr.length/8);
    gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);attr.forEach(id=>gl.disableVertexAttribArray(id));
   };
+ }
+ let hullSet,loadingHull,uploaded=false,started=null;
+ async function prepare(){
+  if(!gl||!render||gl.isContextLost())throw Error('WebGL');
+  if(!loadingHull)loadingHull=(async()=>{
+   if(!window.voyagerFrames)await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='nova/voyager.js?v=p24';
+    const done=fn=>()=>{clearTimeout(timer);script.remove();fn()};
+    const timer=setTimeout(done(reject),15000);script.onload=done(resolve);script.onerror=done(reject);document.head.append(script);
+   });
+   hullSet=await Promise.all(window.voyagerFrames.map(url=>{const img=new Image();img.src=url;return img.decode().then(()=>img)}));
+   delete window.voyagerFrames;
+  })().catch(e=>{loadingHull=null;throw e});
+  await loadingHull;
+  // Direct visits can finish decoding the smaller ship before the sky.
+  const deadline=performance.now()+8000;
+  while(!ready&&!gl.isContextLost()&&performance.now()<deadline)await new Promise(resolve=>setTimeout(resolve,80));
+  if(!ready||gl.isContextLost())throw Error('Sky unavailable');
+ }
+ function material(unit){
+  gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ }
+ function transit(loc){
+  if(started===null){gl.uniform4f(loc.passage,0,0,0,0);return}
+  if(!uploaded){
+   const [base,first]=hullSet,w=first.width,h=first.height;
+   gl.activeTexture(gl.TEXTURE1);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,base);
+   gl.activeTexture(gl.TEXTURE2);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,4*w,4*h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   for(let i=0;i<16;i++)gl.texSubImage2D(gl.TEXTURE_2D,0,i%4*w,Math.floor(i/4)*h,gl.RGBA,gl.UNSIGNED_BYTE,hullSet[i+1]);
+   gl.activeTexture(gl.TEXTURE0);uploaded=true;
+  }
+  const age=(performance.now()-started)/1000,u=(age-2.45)/18.25,aspect=innerHeight/innerWidth;
+  const width=Math.min(petite?1.78:1.06,aspect*1.59)*(.92+.08*Math.sin(Math.PI*u));
+  const x=u+(u-.5)*width*.99,y=(petite?.249:.319)-u*(petite?.039:.109)+.009*pitch;
+  gl.uniform4f(loc.passage,x,y,width,age);
  }
  function setup(){
   const program=gl.createProgram();
@@ -129,22 +215,26 @@ const optics=(()=>{
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)
   }
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode gravity energy solar burst'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
+  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode gravity energy solar burst hull rotor passage'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
   const screenBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
   texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
   for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  uploaded=false;material(1);material(2);gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(loc.hull,1);gl.uniform1i(loc.rotor,2);
   const rocks=satellites();
   render=()=>{
    gl.useProgram(program);gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
    const map=document.body.dataset.view==='atlas'&&!document.body.classList.contains('outbound');
-   gl.uniform4fv(loc.rect,map?mapBox:box);gl.uniform2fv(loc.visor,center);gl.uniform2f(loc.aim,turn,pitch);gl.uniform2f(loc.ratio,petite?1330/1100:16/9,innerHeight/innerWidth);
+   const shift=petite&&started!==null?.11:0;
+   drop=frozen||map||amount>0?0:drop+(shift-drop)*.084;
+   gl.uniform4fv(loc.rect,map?mapBox:[box[0],box[1]+drop,box[2],box[3]]);gl.uniform2fv(loc.visor,center);gl.uniform2f(loc.aim,turn,pitch);gl.uniform2f(loc.ratio,petite?1330/1100:16/9,innerHeight/innerWidth);
    gl.uniform1f(loc.t,phase);gl.uniform1f(loc.focus,lock);gl.uniform1f(loc.travel,amount);gl.uniform1f(loc.flash,light);gl.uniform1f(loc.mode,+map);
    gl.uniform1f(loc.gravity,gravity);gl.uniform1f(loc.energy,energy);gl.uniform1f(loc.solar,solar);gl.uniform1f(loc.burst,burst);
-   gl.drawArrays(gl.TRIANGLES,0,3);if(!map&&amount<.18)rocks();canvas.dataset.ready='yes';
+   transit(loc);gl.drawArrays(gl.TRIANGLES,0,3);if(!map&&amount<.18)rocks();canvas.dataset.ready='yes';
   };
  }
- let mapBox=[0,0,1,1],src='';
+ let drop=0,mapBox=[0,0,1,1],src='';
  function measure(){
   const w=innerWidth,h=innerHeight,dpr=Math.min(1.5,devicePixelRatio,1920/w,1450/h)*(window.novaScale||1);
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);gl?.viewport(0,0,canvas.width,canvas.height);
@@ -175,5 +265,5 @@ const optics=(()=>{
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;delete canvas.dataset.ready});canvas.addEventListener('webglcontextrestored',()=>{src='';setup();measure()});
  if(gl)try{setup()}catch(e){console.warn('光学层回退',e.message)}
  addEventListener('resize',measure);addEventListener('resolution',measure);measure();
- return {wake,set gravity(x){gravity=x;wake()},set sun(x){solar=x;wake()},set energy(x){energy=x},set burst(x){burst=x;wake()},flash(){light=1;wake()},set map(r){mapBox=r;wake()},set travel(v){amount=v;wake()},pause(stop){frozen=stop;if(stop)turn=pitch=light=lock=0;wake()}};
+ return {wake,prepare,set voyage(at){started=at;wake()},get voyage(){return started},set gravity(x){gravity=x;wake()},set sun(x){solar=x;wake()},set energy(x){energy=x},set burst(x){burst=x;wake()},flash(){light=1;wake()},set map(r){mapBox=r;wake()},set travel(v){amount=v;wake()},pause(stop){frozen=stop;if(stop)turn=pitch=light=lock=0;wake()}};
 })();

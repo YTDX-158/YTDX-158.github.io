@@ -58,10 +58,9 @@ function mountModels(){
  bot.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&motion&&Math.hypot(e.movementX,e.movementY)>14)dodge=clock3});
  function resetPass(){debut=false;follow=0;rollAt=-10;near=bank=0;body.classList.remove('tracking');dust.visible=false;engineLight.intensity=0}
  for(const ev of ['room','motionchange','before-show'])addEventListener(ev,resetPass);
- const squad=Array.from({length:4},()=>{const craft=ship.clone();scene.add(craft);craft.visible=false;return craft});
- let fleetStart=-99;
- addEventListener('fleetEnd',()=>{fleetStart=-99;wake()});
- addEventListener('convoy',()=>{fleetStart=clock3;wake()});
+ const escorts=Array.from({length:2},()=>{const craft=ship.clone();scene.add(craft);craft.visible=false;return craft});
+ addEventListener('fleetEnd',wake);
+ addEventListener('voyager',()=>{resetPass();wake()});
  const wire=$('#wire'),explode=$('#explode');let separation=0,turn=.2,nod=.09,grip,follow=0,ptx=0,pty=0,blink=0,clock3=0,raf=0,prev=0,dirty=true;
  const pressed=(el,v)=>el.setAttribute('aria-pressed',String(v));
  function lines(on){vessel.wire(on);robot.traverse(o=>{if(o.isMesh)o.material.wireframe=on});pressed(wire,on)}
@@ -121,15 +120,18 @@ function mountModels(){
   let dt=Math.min((now-prev)*.001,.06);prev=now;if(motion)clock3+=dt;
   const lab=view==='lab'&&body.dataset.lab==='drone',map=view==='atlas';
   const docked=lab&&inspectShip,cruise=view==='home'&&!inTransit;
-  robot.visible=lab?!inspectShip:bot.offsetWidth>0;ship.visible=cruise||docked;orbs.visible=map;
+  robot.visible=lab?!inspectShip:bot.offsetWidth>0;ship.visible=(cruise&&optics.voyage===null)||docked;orbs.visible=map;
   if(!lab&&vessel.metal.wireframe)lines(false);
-  const elapsed=(clock3-fleetStart)/6.8;
-  for(const [i,craft] of squad.entries()){
-   craft.visible=cruise&&motion&&elapsed>=0&&elapsed<1;
+  const age=optics.voyage===null?-1:(now-optics.voyage)/1000;
+  for(const [i,craft] of escorts.entries()){
+   const u=(age-13.75-i*.94)/(i?1.48:1.78);
+   craft.visible=cruise&&motion&&u>=0&&u<1;
    if(!craft.visible)continue;
-   const u=elapsed*1.66-.22-i*.076;
-   craft.position.set(innerWidth*u,-innerHeight*(.235-.095*u+.037*i+.014*Math.sin(u*5)),15-i);
-   craft.scale.setScalar(Math.min(innerWidth,innerHeight)*(i===0?.074:.031));craft.rotation.set(.62,.07,.13);
+   const fly=u*1.68-.34,bank=Math.sin(u*Math.PI);
+   const y=(i?.29:.185)+.083*bank-(i?.17:.09)*fly;
+   craft.position.set(innerWidth*fly,-innerHeight*y,35+10*i);
+   craft.scale.setScalar(Math.min(innerWidth,innerHeight)*(i?.091:.052)*(.73+.44*bank));
+   craft.rotation.set(.32+bank*(i?1.03:.59),.28-.57*u,.08+.25*(u-.5));
   }
   if(robot.visible){
    const rect=(lab?unit:bot).getBoundingClientRect(),x=rect.x+rect.width*.5,y=rect.y+rect.height*.5;
@@ -142,7 +144,7 @@ function mountModels(){
    if(motion&&!lab){
     const curious=bot.dataset.interest==='film',fleet=body.dataset.phenomenon==='fleet';
     if(curious){robot.rotation.z-=.26;robot.position.x-=scale*.19;robot.rotation.x+=.22}
-    if(fleet){robot.rotation.y=(elapsed-.5)*1.52;robot.rotation.x-=.4}
+    if(fleet&&!held){const attention=smooth(clamp(age/1.6))*smooth(clamp((22-age)/2));robot.rotation.y+=((clamp(age/19)-.5)*1.6-robot.rotation.y)*attention;robot.rotation.x-=.54*attention}
     if(bot.dataset.interest==='dizzy')robot.rotation.z+=.41*Math.sin(clock3*11);
     robot.rotation.x+=asleep?.46:held?-.32:0;
     robot.rotation.z+=held?.31*Math.sin(clock3*21):mood==='cross'?.15*Math.sin(clock3*16):mood==='happy'?.16*Math.sin(clock3*7):0;
@@ -179,7 +181,7 @@ function mountModels(){
    shipOpen+=(separation-shipOpen)*(motion?.14:1);
    vessel.pose(shipOpen,0);ship.position.set(r.x+r.width*.5,-r.y-r.height*.5,50);
    ship.scale.setScalar(scale);ship.rotation.set(nod,turn,.14,'YXZ');
-  }else if(cruise){
+  }else if(cruise&&ship.visible){
    const w=innerWidth,h=innerHeight,span=follow-clock3,phone=w/h<.9;
    const a=(clock3*.028+.44)%1,move=motion&&span>0,phase=clamp((clock3-rollAt)/1.15);
    if(clock3>4||body.dataset.quality==='0')debut=false;
@@ -223,7 +225,7 @@ function mountModels(){
    }
    if(!survey.hidden)survey.disabled=!group.length;
   }else approach=0;
-  renderer.render(scene,cam);dirty=false;if(motion&&(robot.visible||ship.visible||map))raf=requestAnimationFrame(draw);
+  renderer.render(scene,cam);dirty=false;if(motion&&(robot.visible||ship.visible||age>=0||map))raf=requestAnimationFrame(draw);
  }
  for(const event of ['room','motionchange','position3d','labtab','resize3d'])addEventListener(event,wake);
  document.addEventListener('visibilitychange',wake);player.addEventListener('close',wake);addEventListener('resize',resize);addEventListener('resolution',resize);addEventListener('scroll',wake,true);
