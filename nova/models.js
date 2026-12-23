@@ -37,13 +37,13 @@
  const wire=$('#wire'),explode=$('#explode');let separation=0,turn=.2,nod=.09,grip,follow=0,ptx=0,pty=0,blink=0,clock3=0,raf=0,prev=0,dirty=true;
  const pressed=(el,v)=>el.setAttribute('aria-pressed',String(v));
  function lines(on){robot.traverse(o=>{if(o.isMesh)o.material.wireframe=on});pressed(wire,on)}
- function split(on){separation=+on;pressed(explode,on);tone(310,on?800:135,.26);wake()}
- wire.onclick=()=>{lines(!shell.wireframe);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{turn=.2;nod=.09;lines(false);split(false)};lines(false);pressed(explode,false);
+ function split(on){separation=+on;pressed(explode,on);sound.cue(on?'unseal':'seal');wake()}
+ wire.onclick=()=>{lines(!shell.wireframe);sound.cue('scan',-.23);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{turn=.2;nod=.09;lines(false);split(false)};lines(false);pressed(explode,false);
  unit.onpointerdown=e=>{grip=[turn,nod,e.clientX,e.clientY];unit.setPointerCapture(e.pointerId)};
- unit.onpointermove=e=>{if(grip){turn=grip[0]+(e.clientX-grip[2])*.013;nod=Math.max(-1.3,Math.min(1.3,grip[1]+(e.clientY-grip[3])*.011));wake()}};
+ unit.onpointermove=e=>{if(grip){sound.drag(e);turn=grip[0]+(e.clientX-grip[2])*.013;nod=Math.max(-1.3,Math.min(1.3,grip[1]+(e.clientY-grip[3])*.011));wake()}};
  unit.onlostpointercapture=()=>grip=null;unit.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){turn+=e.key==='ArrowRight'?.25:-.25;e.preventDefault();wake()}};
  addEventListener('pointermove',e=>{ptx=e.clientX;pty=e.clientY});bot.addEventListener('click',()=>{blink=clock3+.43;wake()});
- shipHit.onclick=()=>{follow=clock3+3;announce('巡航机　/　Y–06');tone(60,330,.95);wake()};
+ shipHit.onclick=()=>{follow=clock3+3;announce('巡航机　/　Y–06');sound.cue('flight',ship.position.x/innerWidth*1.6-.8||.1);wake()};
  // 每部真片对应一颗旋转球体，空位继续由无交互的灰点表示。
  const planets=films.map((f,i)=>{
   const obj=group3(orbs),color=[0xffa338,0x4ac7ff,0xff76bc,0x6bffe0,0x9474ff][i%5];
@@ -75,7 +75,7 @@
   }
   if(ship.visible){const w=innerWidth,h=innerHeight,zoom=motion?Math.min(1,Math.max(0,(follow-clock3)*1.8),Math.max(0,(clock3-follow+3)*1.8)):0;
    const a=(clock3*.028+.44)%1,x=w*((a*1.32-.16)*(1-zoom)+zoom*.49),y=h*(.196+.038*Math.cos(a*6.28)+zoom*.098),scale=Math.min(w,h)*(.05+.135*zoom);
-   ship.position.set(x,-y,10);ship.rotation.set(.51+.28*Math.sin(clock3*.4),-.27,.21);ship.scale.setScalar(scale);plume.scale.x=.51+.15*Math.sin(clock3*15.);
+   if(motion&&!zoom)sound.passing(x/w);ship.position.set(x,-y,10);ship.rotation.set(.51+.28*Math.sin(clock3*.4),-.27,.21);ship.scale.setScalar(scale);plume.scale.x=.51+.15*Math.sin(clock3*15.);
    shipHit.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
   }
   if(map){const r=sky.getBoundingClientRect();for(const {obj,f,globe} of planets){let p=points.find(g=>g.film===f);obj.visible=!!p;if(!p)continue;

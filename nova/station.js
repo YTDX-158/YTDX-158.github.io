@@ -44,9 +44,9 @@
   $('#mPlay b').textContent=films[active].title;$('#mPlay span').textContent='▶　'+films[active].duration+'　 /　'+pad(active+1)+' · '+pad(n);
   tease.disabled=layout==='type';
  }
- function step(d){active=(active+d+films.length)%films.length;arrangeWall();preview();tone(150,435,.12)}
+ function step(d){active=(active+d+films.length)%films.length;arrangeWall();preview();sound.cue('slide',d)}
  $('#mBack').onclick=()=>step(-1);$('#mNext').onclick=()=>step(1);$('#mPlay').onclick=()=>play(films,active);
- modes.forEach(b=>b.onclick=()=>{layout=b.dataset.layout;arrangeWall();preview();tone(197,780,.24);if(motion)flight.warp(.28)});
+ modes.forEach(b=>b.onclick=()=>{layout=b.dataset.layout;arrangeWall();preview();sound.cue('form',layout==='circle'||layout==='wall'?1:-1);if(motion)flight.warp(.28)});
  tease.onclick=()=>{previews=!previews;tease.setAttribute('aria-pressed',previews);tease.textContent=previews?'关闭预览':'动态预览';preview()};
  vault.ondragstart=e=>e.preventDefault();vault.onpointerdown=e=>{drag=e.clientX;blocked=false};
  vault.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5;tiles.style.transform='rotateY('+px*9+'deg) rotateX('+-py*6+'deg)'};
@@ -58,12 +58,12 @@
 // 星图的真实球体与 DOM 选择器共用投影，灰位永远不装载片源。
  function zoom(next){magnify=Math.max(.7,Math.min(1.38,next));$('#resetSky').textContent=Math.round(magnify*100)+'%';starSize();dispatchEvent(new Event('position3d'))}
  $('#more').onclick=()=>zoom(magnify+.12);$('#less').onclick=()=>zoom(magnify-.12);$('#resetSky').onclick=()=>zoom(1);
- sky.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();zoom(magnify-Math.sign(e.deltaY)*.09)},{passive:false});
+ sky.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();zoom(magnify-Math.sign(e.deltaY)*.09);sound.cue('scan',0)},{passive:false});
  let hover=make('div','hoverFilm');hover.hidden=true;sky.append(hover);
  $('#stars').onpointerover=e=>{let target=e.target.closest('.starNode:enabled');if(!target||e.pointerType==='touch')return;const p=points.find(p=>p.el===target);if(!p)return;hover.replaceChildren(artwork(p.film),make('span','',p.film.title+' · '+p.film.duration));hover.hidden=false;hover.style.left=Math.min(sw-170,Math.max(5,p.x-80))+'px';hover.style.top=(p.y>135?p.y-128:p.y+35)+'px'};
  $('#stars').onpointerout=()=>hover.hidden=true;sky.addEventListener('pointerdown',()=>hover.hidden=true);addEventListener('room',()=>hover.hidden=true);
  $('#stars').addEventListener('dblclick',e=>{if(e.target.closest('button:enabled')){if(motion)flight.warp(.89);play(group,idx)}});
- let falling=false;$('#core').onclick=()=>{if(falling)return;falling=true;announce('事件视界　/　引力反转');tone(620,46,.93);if(!motion){angle+=Math.PI;plot();falling=false;return}
+ let falling=false;$('#core').onclick=()=>{if(falling)return;falling=true;announce('事件视界　/　引力反转');sound.cue('gravity');if(!motion){angle+=Math.PI;plot();falling=false;return}
   flight.warp(1.6);const spin={a:angle};gsap.to(spin,{a:angle+Math.PI*2,duration:1.46,ease:'power3.inOut',onUpdate(){angle=spin.a;if(view==='atlas')plot()},onComplete(){falling=false}});
   gsap.fromTo('#sky,#models',{scale:1},{scale:.24,opacity:.16,repeat:1,yoyo:true,duration:.68,ease:'power2.inOut',clearProps:'transform,opacity'});
  };
@@ -77,9 +77,9 @@
  $('#cases').addEventListener('click',steps);steps();
  const route=[['home','点头盔可飞入星图。要我带你看悬浮片墙吗？','去矩阵','matrix'],['matrix','试试“聚合”，40 块屏幕会拼成 YTDX。','进入星图','atlas'],['atlas','拖动星系，双击亮星放映。黑洞里也藏着东西。','去放映舱','reel'],['lab','在这里能查看我的机体构造，也可以试着弹一段旋律。','回主界面','home'],['reel','拖动选片，或用方向键切换。','看制作档案','lab'],['index','可以搜索片名和制作分工。','去星图','atlas'],['bio','在实验室里有两部作品的资料。','去实验室','lab']];
  const coach=$('#coach'),guideBot=$('#guideBot');let taps=0;
- guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;$('#coach p').textContent=taps%4===0?'收到，收到！我的天线还在。键盘输入 YTDX 试试。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};tone(700,1040,.17)};
+ guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;$('#coach p').textContent=taps%4===0?'收到，收到！我的天线还在。键盘输入 YTDX 试试。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};sound.cue('robot',taps-1)};
  $('#dismiss').onclick=()=>coach.hidden=true;
- let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');tone(264,1320,.41)}});
+ let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');sound.cue('hidden')}});
  // 连续空闲触发慢速镜头；活动时立即恢复。
  let rest;function busy(){body.classList.remove('drift');clearTimeout(rest);rest=setTimeout(()=>{if(view==='home'&&motion&&!player.open&&!document.hidden)body.classList.add('drift')},23000)}
  for(const key of ['pointermove','pointerdown','keydown','wheel','motionchange'])addEventListener(key,busy,{passive:true});busy();
@@ -92,29 +92,14 @@
  $('#labstage').append($('#studio'));const fileLink=make('button','glass','查看创作实验室　↗');$('.bioBox h3').before(fileLink);fileLink.onclick=()=>{choose('film');go('lab')};
  function choose(mode){body.dataset.lab=mode;for(const [kind,id] of [['film','studio'],['drone','hang'],['sound','mixer']])$('#'+id).hidden=kind!==mode;
   for(const b of $$('[data-lab]'))if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.lab===mode);
-  $('#labstage').scrollTop=0;dispatchEvent(new Event('labtab'));tone(260,610,.155)}
+  $('#labstage').scrollTop=0;dispatchEvent(new Event('labtab'))}
  for(const b of $$('#labtabs button'))b.onclick=()=>choose(b.dataset.lab);choose('drone');
-// 合成器在用户主动开启后工作。播放器打开时沿用主控制器的整个声场暂停逻辑。
- const seq={home:[0,4,7,11,14,7],matrix:[0,12,7,16,14,9],atlas:[12,7,0,14,11,7],reel:[0,7,12,15,7],bio:[0,4,7,9],lab:[0,7,16,14],index:[7,4,0,7]};
- let beat=0;
- function note(n,velocity=.032,length=1.55){if(!ac||muted||player.open||document.hidden||mix.music===0)return;
-  const now=ac.currentTime,env=ac.createGain(),pan=ac.createStereoPanner();pan.pan.value=Math.sin(n*.97)*.38;
-  env.gain.setValueAtTime(.00001,now);env.gain.exponentialRampToValueAtTime(Math.max(.00002,mix.music*velocity),now+.046);env.gain.exponentialRampToValueAtTime(.00001,now+length);env.connect(pan);pan.connect(ac.destination);
-  for(const d of [-4,4]){const osc=ac.createOscillator();osc.type='sine';osc.frequency.value=164.81*2**(n/12);osc.detune.value=d;osc.connect(env);osc.start(now);osc.stop(now+length+.03)}
- }
- setInterval(()=>{if(!muted&&!player.open&&!document.hidden){const s=seq[view];note(s[beat++%s.length],.018,2.43)}},1450);
- for(const [key,name] of [['bed','深空底音'],['fx','界面反馈'],['music','星际旋律']]){
-  const row=make('label','',name),slider=make('input',''),count=make('output','',Math.round(100*mix[key]));slider.type='range';slider.value=count.textContent;
-  slider.oninput=()=>{mix[key]=slider.value/100;count.textContent=slider.value;updateSound()};slider.onchange=()=>key==='music'?note(12):tone(440,880,.15);row.append(slider,count);$('#levels').append(row);
- }
- const syncAudio=()=>$('#mixOn').textContent=muted?'开启音效':'关闭音效';$('#mixOn').onclick=()=>$('#audio').click();$('#audio').addEventListener('click',()=>{syncAudio();if(!muted)note(7)});
- [0,2,4,7,9,12,14,16].forEach((n,i)=>{let key=make('button','', ['E','F♯','G♯','B','C♯','E⁺','F♯⁺','G♯⁺'][i]);key.onclick=()=>{if(muted)$('#audio').click();note(n,.092,1.85)};$('#keys').append(key)});
  function room(ev){coach.hidden=true;busy();stop();if(view==='matrix'){arrangeWall();preview()}
   if(view==='atlas'){zoom(1);recordStars()}
-  if(ev&&!ev.detail.initial){beat=0;note(seq[view][0],.046);if(view==='index'||view==='matrix')flare()}
+  if(ev&&!ev.detail.initial){if(view==='index'||view==='matrix')flare()}
   if(view==='lab')choose(body.dataset.lab||'drone');
  }
  addEventListener('room',room);room();
  addEventListener('motionchange',()=>{tiles.style.transform='';if(!motion){previews=false;tease.textContent='动态预览';tease.setAttribute('aria-pressed',false);stop()}});
- player.addEventListener('close',()=>{if(films.length&&films.every(f=>watched.has(f.video))&&!body.classList.contains('allSeen')){body.classList.add('allSeen');announce('已访问全部作品　/　流星雨');if(motion)flight.warp(1.5)}});
+ player.addEventListener('close',()=>{if(films.length&&films.every(f=>watched.has(f.video))&&!body.classList.contains('allSeen')){body.classList.add('allSeen');announce('已访问全部作品　/　流星雨');sound.celebrate();if(motion)flight.warp(1.5)}});
 })();

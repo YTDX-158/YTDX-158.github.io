@@ -1,0 +1,12 @@
+Nova / Sound design 01
+
+Kenney — Interface Sounds (1.0), Sci-Fi Sounds (1.0)
+https://kenney.nl/assets/interface-sounds
+https://kenney.nl/assets/sci-fi-sounds
+Creative Commons Zero (CC0 1.0): https://creativecommons.org/publicdomain/zero/1.0/
+
+Edited sources: click_001, tick_002, click_004, switch_002, switch_004, toggle_003,
+impactMetal_001, impactMetal_003, doorOpen_001, doorClose_001, computerNoise_001,
+computerNoise_003, thrusterFire_001, spaceEngineLarge_001, lowFrequency_explosion_000.
+
+Additional instruments, air, transition layers and interactive score: custom synthesis for Nova.
