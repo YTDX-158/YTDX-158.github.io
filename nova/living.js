@@ -56,7 +56,7 @@
  function trigger(manual=false){
   if(!home()||(!manual&&!motion))return;
   if(!manual){
-   if(pending||optics.voyage!==null||body.classList.contains('tracking'))return;
+   if(pending||optics.voyage!==null||sound.occupied?.()||performance.now()<activeUntil||body.classList.contains('tracking'))return;
    const chance=firstSignal?.32:.085;firstSignal=false;
    if(performance.now()>nextPass&&Math.random()<chance){summon(false);return}
   }
@@ -122,7 +122,7 @@
   const a=el.animate([from,to],{duration,delay,fill:'both',easing:'cubic-bezier(.22,.74,.26,1)'});edits.push(a);a.onfinish=()=>el.remove();
  }
  addEventListener('departRoom',({detail:{origin,to}})=>{
-  wipe();if(!motion||!bridge.animate)return;
+  wipe();if(!motion||!bridge.animate||!shouldTravel(to))return;
   if(origin==='reel'&&to==='atlas'){
    for(const d of [-1,1]){const shutter=make('div','shutter');bridge.append(shutter);shutter.style.clipPath=d<0?'inset(0 0 50%)':'inset(50% 0 0)';fly(shutter,{transform:'scale(1)',opacity:1},{transform:'translateY('+d*66+'%) scale(1.4)',opacity:0},850)}
   }else if(origin==='atlas'&&to==='matrix'||origin==='matrix'&&to==='lab'){

@@ -1,0 +1,27 @@
+/* NOVA / passage optics are disposable, never interactive. */
+#passageFx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:65;contain:strict}
+#passageFx i{display:block;position:absolute;pointer-events:none}
+.blastDoor{width:50%;height:100%;top:0;background:linear-gradient(115deg,#0c2338bb,#071223ef 55%,#1c4454bb),repeating-linear-gradient(45deg,#123548 0 7px,#051525 8px 14px);box-shadow:inset 0 0 0 1px #72efff,inset 0 0 50px #278eff7a,0 0 17px #7ef5ff}
+.blastDoor:after{content:'';position:absolute;inset:8% 6%;border-block:1px solid #78f4ff64;clip-path:polygon(0 0,94% 0,100% 10%,100% 100%,5% 100%,0 90%);background:linear-gradient(105deg,#79edff21,transparent)}
+.lensArc,.sunArc{width:108vmax;height:108vmax;left:calc(var(--cx,50vw) - 54vmax);top:calc(var(--cy,50vh) - 54vmax);border:1px solid #b1fdff;border-radius:50%;background:radial-gradient(closest-side,transparent 83%,#4c78ed30 94%,#c3ffff91 99%,#506dff21)}
+.sunArc{left:calc(50vw - 54vmax);top:calc(50vh - 54vmax);border-color:#ffe9ba;background:radial-gradient(closest-side,transparent 70%,#ff9e6817 92%,#ffe2ad99 99%,transparent)}
+.sweepGrid,.sweepLine{top:-30vh;left:0;width:100%;height:30vh;border-bottom:1px solid #8dffff;box-shadow:0 3px 12px #50dcff4f;background:linear-gradient(transparent,#38f3ff38);mask-image:linear-gradient(transparent,#000)}
+.sweepGrid{background:repeating-linear-gradient(#55ecff52 0 1px,transparent 1px 42px),repeating-linear-gradient(90deg,#55ecff52 0 1px,transparent 1px 42px),linear-gradient(transparent,#21d7ff33)}
+.bit{width:19.9%;height:24.7%;background:linear-gradient(125deg,#17dbf577,#252dd687);border:1px solid #b7f8ffad}
+.presets{display:flex;gap:6px;margin:17px 0}.presets button{flex:1;min-height:36px;font-size:14px;border:1px solid #79d7ed54;color:#b1d2ee;border-radius:5px}
+.presets button[aria-pressed=true]{background:linear-gradient(115deg,#81edff30,#3078ca48);color:#affcff;border-color:var(--ice);box-shadow:inset 0 -2px var(--ice)}
+#shareFilm{color:var(--ice);white-space:nowrap}#shareLink{position:absolute;bottom:54px;left:6%;width:88%;z-index:10;padding:10px;border:1px solid var(--ice);background:#061226;color:#f0feff}
+.filmVeil{position:absolute;inset:0;pointer-events:none;background:#050910 center/contain no-repeat;z-index:1}
+@media(max-width:560px){#player .playnav{font-size:12px;padding-inline:10px;gap:4px;justify-content:space-between;white-space:nowrap}}
+.novaMark{position:absolute;bottom:0;left:0;right:0;height:3px;pointer-events:none;background:linear-gradient(to right,var(--ice) var(--seenPart),#04121acc var(--seenPart));z-index:4;display:none}
+.inProgress>.novaMark,.complete>.novaMark{display:block}.complete>.novaMark{background:#ffcf87}
+#sky .starNode.lit:not(.complete):after{display:none}
+#sky .starNode:is(.complete,.inProgress) b:before{content:'';position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(#a8ffff var(--seenPart),#617da24a var(--seenPart));mask:radial-gradient(closest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));pointer-events:none}
+#sky .starNode.complete b:before{background:#ffd193}
+
+#startFilm{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:4;white-space:nowrap;color:#dcfcff;padding:13px 22px;background:#06162ee6;border:1px solid #75e4fd;border-radius:25px;box-shadow:0 0 28px #4898e854}
+@media(hover:hover) and (pointer:fine){
+:is(.actions,nav,#labtabs,#modes) button,#watch,#lensPlay{position:relative}
+.edgeSpark{position:absolute;display:block;width:35px;height:19px;top:50%;left:50%;pointer-events:none;transform:translate(-50%,-50%);opacity:0;background:radial-gradient(ellipse,#a0faff52,transparent 70%);transition:opacity .2s;mix-blend-mode:screen}
+body:not(.still):not([data-quality="0"]) button:hover>.edgeSpark{opacity:1}
+}

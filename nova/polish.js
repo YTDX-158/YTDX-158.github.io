@@ -161,11 +161,21 @@
  stamp();addEventListener('room',stamp);
  const bot=$('#guideBot');let timer,look,hops=[];
  function react(kind,duration){clearTimeout(timer);bot.dataset.interest=kind;timer=setTimeout(()=>delete bot.dataset.interest,duration)}
+ bot.addEventListener('poke',()=>{if(motion)react('film',680)});
+ let returnFlight;
+ function land(){returnFlight?.cancel();returnFlight=null}
+ for(const ev of ['motionchange','room','before-show'])addEventListener(ev,land);
+ bot.addEventListener('pointerdown',land);
+ player.addEventListener('close',()=>{
+  if(!motion||player.open||!bot.offsetWidth||!$('#coach').hidden||body.dataset.quality==='0')return;
+  land();react('return',720);
+  returnFlight=bot.animate([{translate:'38px 45px'},{translate:'-5px -9px',offset:.66},{translate:'0 0'}],{duration:540,easing:'ease-out'});
+ });
  for(const node of $$('.quick,#turntable')){
   node.addEventListener('pointerenter',()=>{look=setTimeout(()=>{if(!player.open&&motion&&bot.dataset.mood==='idle'&&node.matches(':hover'))react('film',1700)},1150)});
   node.addEventListener('pointerleave',()=>clearTimeout(look));
  }
  addEventListener('room',()=>{clearTimeout(look);delete bot.dataset.interest;const now=performance.now();hops=hops.filter(t=>now-t<3300);hops.push(now);
-  if(hops.length>=4&&motion&&bot.offsetWidth){react('dizzy',1250);hops=[];sound.cue('robot',2)}
+  if(hops.length>=4&&motion&&bot.offsetWidth){react('dizzy',1250);hops=[]}
  });
 })();

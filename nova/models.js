@@ -166,7 +166,7 @@ function mountModels(){
    neon.color.setHex(mood==='cross'?0xff6633:asleep?0x7589ad:0x70faff);
    const watch=motion&&cruise&&!held&&!asleep&&!bot.dataset.interest&&body.dataset.phenomenon!=='fleet'&&$('#coach').hidden;
    const startled=motion&&!lab&&clock3-dodge<.49&&!held?Math.sin((clock3-dodge)*6.4):0;
-   const wave=motion&&!lab&&clock3<2.8&&bot.dataset.returning==='yes';
+   const wave=motion&&!lab&&(bot.dataset.interest==='return'||clock3<2.8&&bot.dataset.returning==='yes');
    if(watch){
     const track=near||Math.max(0,1-Math.abs(ship.position.x/innerWidth-.61)*3.9);
     robot.rotation.y+=(Math.atan2(ship.position.x-x,innerWidth*.51)-robot.rotation.y)*track;
@@ -200,7 +200,7 @@ function mountModels(){
    const y=h*(.196+.038*Math.cos(a*6.28)+near*(phone?.044:.103));
    const distance=1+.24*(glide-.5);
    const scale=Math.min(w,h)*(.05/distance+(phone?.149:.107)*near);
-   if(motion&&!move)sound.passing(x/w);
+   if(motion)sound.passing(x/w,near);
    ship.position.set(x,-y,10);ship.rotation.set(.48+.1*Math.sin(clock3*.4)+near*.21+bank,.32+.19*glide-near*.54*Math.cos(span*1.16),Math.atan2(.239*h*Math.sin(a*6.28),1.32*w)+.16*near,'ZYX');ship.scale.setScalar(scale);
    const boost=.37+.27*(window.novaPower||0)+.07*Math.sin(clock3*15)+.2*near+.37*Math.sin(phase*Math.PI);
    vessel.pose(0,boost);

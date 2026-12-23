@@ -9,7 +9,7 @@
   slots=Array.from({length:Math.max(40,films.length)},(_,i)=>{
    const f=films[i],el=make(f?'button':'div','cell'+(f?'':' spare'));
    if(f){
-    el.append(artwork(f,true,true),make('strong','',f.title));el.classList.toggle('vertical',!!f.vertical);
+    el.novaFilm=f;window.paintProgress?.(el,f);el.append(artwork(f,true,true),make('strong','',f.title));el.classList.toggle('vertical',!!f.vertical);
     el.setAttribute('aria-label','播放 '+f.title);el.onclick=()=>{if(!blocked){active=i;arrangeWall();play(films,i)}};
     el.addEventListener('pointerenter',e=>{if(previews&&e.pointerType==='mouse'&&i!==active)preview(i)});
     el.addEventListener('pointerleave',e=>{if(previews&&e.pointerType==='mouse'&&i!==active)preview()});
@@ -59,7 +59,7 @@
  }
  function step(d){active=(active+d+films.length)%films.length;arrangeWall();preview();sound.cue('slide',d)}
  $('#mBack').onclick=()=>step(-1);$('#mNext').onclick=()=>step(1);$('#mPlay').onclick=()=>play(films,active);
- modes.forEach(b=>b.onclick=()=>{layout=b.dataset.layout;arrangeWall();preview();sound.cue('form',layout==='circle'||layout==='wall'?1:-1);if(motion)flight.warp(.28)});
+ modes.forEach(b=>b.onclick=()=>{if(layout===b.dataset.layout)return;layout=b.dataset.layout;arrangeWall();preview();sound.cue('form',layout==='circle'||layout==='wall'?1:-1);if(motion)flight.warp(.28)});
 
  tease.onclick=()=>{previews=!previews;tease.setAttribute('aria-pressed',previews);tease.textContent=previews?'关闭预览':'动态预览';preview()};
  vault.ondragstart=e=>e.preventDefault();vault.onpointerdown=e=>{drag=e.clientX;blocked=false};
@@ -91,11 +91,11 @@
  // 中央引力井：用已有星位做向心运动，缩短动效时直接抵达。
  let collapse;
  $('#core').onclick=()=>{
-  if(collapse)return;
+  if(collapse)return;window.itinerary?.leave();
   if(!motion){go('limen');return}
   sound.cue('gravity');flight.warp(1.6);const start=angle;
   const fall={v:0};
-  collapse=gsap.timeline({onComplete(){if(view==='atlas')go('limen')}})
+  collapse=gsap.timeline({onComplete(){if(view==='atlas'){angle=start;go('limen')}}})
    .to(fall,{v:1,duration:.91,ease:'power2.in',onUpdate(){angle=start+fall.v*3;optics.gravity=fall.v;plot()}})
    .to('#sky',{scale:.04,opacity:.08,duration:.84,ease:'power3.in'},0)
    .to('#models',{opacity:0,duration:.4},0);
@@ -107,7 +107,7 @@
  const pathInfo=make('div','pathsInfo');$('#studio').append(pathInfo);
  // 档案按钮由 polish.js 依据当前作品生成。
  const route=[['home','点头盔可飞入星图。要我带你看悬浮片墙吗？','去矩阵','matrix'],['matrix','试试“聚合”，40 块屏幕会拼成 YTDX。','进入星图','atlas'],['atlas','拖动星系，双击亮星放映。黑洞里也藏着东西。','去放映舱','reel'],['lab','在这里能查看我的机体构造，也可以试着弹一段旋律。','回主界面','home'],['reel','拖动选片，或用方向键切换。','看制作档案','lab'],['index','可以搜索片名和制作分工。','去星图','atlas'],['bio','在实验室里有两部作品的资料。','去实验室','lab']];
- const coach=$('#coach'),guideBot=$('#guideBot');let taps=0;
+ const coach=$('#coach'),guideBot=$('#guideBot');let taps=0,lastPoke=-Infinity;
  // 避开模型轮廓、悬浮移位和底部铭牌。以实际锚点选边，切屏同步重排。
  function placeCoach(){
   if(coach.hidden)return;
@@ -141,14 +141,16 @@
  }catch{}
  addEventListener('room',()=>{if(view==='limen')hiddenRoom=true});
  video.addEventListener('playing',()=>{if(queue[current]){previous=queue[current];try{localStorage.setItem('nova-last',previous.video)}catch{}}});
- guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;guideBot.dataset.mood=taps%4===0?'cross':'happy';$('#coach p').textContent=taps%4===0?'别戳啦，天线要歪了！星图中央的黑洞藏着第八舱。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};if(view==='home'&&taps%4===1&&previous){
+ guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;guideBot.dataset.mood=taps%4===0?'cross':'happy';$('#coach p').textContent=taps%4===0?'别戳啦，天线要歪了！星图中央的黑洞藏着第八舱。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;const archive=view==='reel';go(to);if(archive)choose('film')};if(view==='home'&&taps%4===1&&previous){
    let resume=false;try{resume=Number(localStorage.getItem('nova-time:'+previous.video))>=3}catch{}
    $('#coach p').textContent='上次放映：《'+previous.title+'》';$('#lead').textContent=resume?'接着看　▶':'再看一次　▶';
    $('#lead').onclick=()=>{coach.hidden=true;play(films,films.indexOf(previous))};
   }else if(taps%4===2&&hiddenRoom){
    $('#coach p').textContent='还记得那片日出吗？回声琴在等你。';$('#lead').textContent='回到第八舱　↗';$('#lead').onclick=()=>{coach.hidden=true;go('limen')};
   }
-  placeCoach();sound.cue('robot',taps-1)};
+  placeCoach();const now=performance.now();
+  if(now-lastPoke>1100)sound.cue('robot',taps-1);else guideBot.dispatchEvent(new Event('poke'));
+  lastPoke=now};
  $('#dismiss').onclick=()=>coach.hidden=true;
  let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');sound.cue('hidden')}});
  // 连续空闲触发慢速镜头；活动时立即恢复。
@@ -160,14 +162,21 @@
  }gsap.fromTo(cloud.children,{opacity:.75,scale:1,rotateY:0},{opacity:0,scale:.12,rotateY:145,x:()=>Math.random()*300-150,y:()=>Math.random()*300-150,stagger:.007,duration:.42,ease:'power2.out',onComplete:()=>cloud.replaceChildren()})}
  addEventListener('wave',()=>{if(!motion)return;const ripple=make('div','ripple'),r=$('#spectrum').getBoundingClientRect();ripple.style.left=r.x+15+'px';ripple.style.top=r.y+18+'px';body.append(ripple);ripple.onanimationend=()=>ripple.remove()});
  // 将档案和实际工具项目放回各自的页面。
- $('#labstage').append($('#studio'));const fileLink=make('button','glass','查看创作实验室　↗');$('.bioBox h3').before(fileLink);fileLink.onclick=()=>{choose('film');go('lab')};
+ $('#labstage').append($('#studio'));const fileLink=make('button','glass','查看创作实验室　↗');$('.bioBox h3').before(fileLink);fileLink.onclick=()=>{go('lab');choose('film')};
  function choose(mode){body.dataset.lab=mode;for(const [kind,id] of [['film','studio'],['drone','hang'],['sound','mixer']])$('#'+id).hidden=kind!==mode;
   for(const b of $$('[data-lab]'))if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.lab===mode);
   $('#labstage').scrollTop=0;dispatchEvent(new Event('labtab'))}
  for(const b of $$('#labtabs button'))b.onclick=()=>choose(b.dataset.lab);choose('drone');
+ addEventListener('keepRoom',({detail:s})=>{
+  if(view==='matrix'){s.layout=layout;s.active=active}
+ });
+ addEventListener('resumeRoom',({detail:s})=>{
+  if(view==='matrix'&&s.layout){layout=s.layout;active=Math.min(s.active,films.length-1);arrangeWall();preview()}
+  if(view==='lab'&&s.lab){choose(s.lab);if(s.lab==='film')$$('#cases button').find(b=>b.textContent===s.caseName)?.click();$('#labstage').scrollTop=s.stage||0}
+ });
  function room(ev){coach.hidden=true;busy();stop();if(view==='matrix'){arrangeWall();preview()}
   if(view==='atlas'){zoom(1);recordStars()}
-  if(ev&&!ev.detail.initial){if(view==='index'||view==='matrix')flare()}
+  if(ev&&!ev.detail.initial&&shouldTravel(view)&&view==='index')flare()
   if(view==='lab')choose(body.dataset.lab||'drone');
  }
  addEventListener('room',room);room();
