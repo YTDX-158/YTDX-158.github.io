@@ -116,7 +116,7 @@
   const b=make('button','', ['E','F♯','G♯','B','C♯','E⁺','F♯⁺','G♯⁺'][i]);keys.push(b);$('#echoKeys').append(b);
   b.onclick=()=>{halt();used=true;if(record.length===8)record.shift();record.push(i);strike(i);hint.textContent=record.map(j=>keys[j].textContent).join('　·　');
    if(record.length===8&&record.every((v,j)=>v===defaultSong[j])){
-    hint.textContent='同频成功　·　银星回应了你的旋律';sound.cue('hidden');
+    hint.textContent='同频成功　·　地平线传来了回声';sound.cue('hidden');
     if(motion){flight.warp(1.52);$('.echoDesk').animate([{filter:'brightness(1)'},{filter:'brightness(1.65)'},{filter:'brightness(1)'}],{duration:1550})}
    }};
  });

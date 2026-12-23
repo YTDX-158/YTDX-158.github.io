@@ -25,19 +25,21 @@ body[data-phenomenon=solar] .sight{opacity:1}
 #transfer .tileLight,#transfer .filament{width:clamp(19px,4vw,84px);height:clamp(11px,2.2vw,42px);background:#68dfff77;border:1px solid #ccfcff;box-shadow:0 0 18px #77d6ff;mix-blend-mode:screen}
 #transfer .filament{width:10vw;height:2px}
 .eclipseExit{background:radial-gradient(ellipse closest-side,#eafbff 5%,#65bcff88 50%,transparent)}
-/* 第八舱 · 银星回声琴；保留完整导航和退出入口 */
+/* 第八舱 · 地平线近景。沿用航站日出原画，琴键与背景轻微联动。 */
 body[data-view=limen] :is(.world,#models,#comets){visibility:hidden}
-#limen{isolation:isolate;overflow:hidden;background:#043586;color:white;display:flex;align-items:center}
-#limen:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#03227666,transparent 58%),url(sky.webp) 64% 48%/cover;scale:calc(1.015 + var(--energy,0)*.026);transition:scale .16s linear}
-.beyondTop{position:absolute;inset:4% var(--gutter) auto;display:flex;align-items:center;justify-content:space-between;letter-spacing:.14em;font:600 12px Orbit,sans-serif;text-shadow:0 2px 10px #012969}
-#returnSky,.echoOps button{background:#001c5cd4;padding:11px 20px;border:1px solid #81d7ff;letter-spacing:.12em;font:600 14px sans-serif}
-.echoDesk{width:min(40vw,620px);text-shadow:0 3px 22px #04277e}
-.echoDesk small{font:600 clamp(9px,1vw,16px) Orbit}.echoDesk h2{font:900 clamp(40px,6vw,104px)/1.45 'Microsoft YaHei',sans-serif;letter-spacing:.09em;margin-bottom:2vh}
-#echoKeys{display:flex;gap:clamp(3px,.48vw,9px)}
-#echoKeys button{flex:1;height:clamp(74px,15vh,154px);color:#0a3377;border:1px solid white;border-bottom:6px solid #8eb9fa;background:linear-gradient(#bbecff90,#e0f7ff 63%,white);box-shadow:0 6px 20px #00133f59;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font:600 clamp(10px,1.2vw,20px) Orbit;transition:.14s}
-#echoKeys button:is(:active,.struck){background:#ffac36;border-color:#ffedba;box-shadow:0 0 32px #ffec9a;translate:0 5px}
-#echoHint{font-size:clamp(12px,1.12vw,18px);margin:2.3vh 0;min-height:23px;letter-spacing:.05em}.echoOps{display:flex;gap:9px}#echoStart{background:#fff;color:#062b7d}
-@media(max-aspect-ratio:1/1){#limen{align-items:flex-end;padding-bottom:6vh}#limen:before{background:linear-gradient(transparent 40%,#0642a4 59%,#04195c),url(sky-mobile.webp) center top/auto max(60%,80vw) no-repeat}.beyondTop{font-size:9px}.echoDesk{width:100%}.echoDesk h2{font-size:clamp(30px,6vh,55px)}#echoKeys button{height:10vh}#returnSky{font-size:12px;padding:10px 12px}#echoHint{letter-spacing:0;white-space:nowrap;font-size:11px}}
+#limen{isolation:isolate;overflow:hidden;background:#040d1b;color:#f3fbff;display:flex;align-items:center}
+#limen:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#030c1de0,transparent 69%),url(atrium.webp) right top/auto max(166%,94vw) no-repeat;scale:calc(1.012 + var(--energy,0)*.018);transition:scale .16s linear}
+.beyondTop{position:absolute;inset:4% var(--gutter) auto;display:flex;align-items:center;justify-content:space-between;letter-spacing:.14em;font:600 12px Orbit,sans-serif;text-shadow:0 2px 10px #021526}
+#returnSky,.echoOps button{background:#080f1fcc;color:#e6f6ff;padding:11px 20px;border:1px solid #b9d7f487;letter-spacing:.1em;font:600 14px sans-serif}
+.echoDesk{width:min(41vw,640px);text-shadow:0 3px 22px #00142e}
+.echoDesk small{font:600 clamp(9px,1vw,16px) Orbit;color:#f4d0a1}.echoDesk h2{font:900 clamp(40px,5.35vw,96px)/1.45 'Microsoft YaHei',sans-serif;letter-spacing:.09em;margin-bottom:2.4vh}
+#echoKeys{display:flex;gap:clamp(4px,.52vw,10px);padding:9px;background:linear-gradient(130deg,#2445625c,#070f1dd6);border:1px solid #bbdeff50;box-shadow:inset 0 1px #d4f8ff40,0 20px 46px #0005;backdrop-filter:blur(12px)}
+#echoKeys button{position:relative;flex:1;min-width:0;height:clamp(74px,15vh,154px);color:#e9faff;border:1px solid #b8effe70;border-bottom:4px solid #9ae7ff;background:linear-gradient(170deg,#5172926e,#0f254bd6 45%,#3373a18c);box-shadow:inset 0 -8px 22px #54bdff38;display:flex;align-items:flex-end;justify-content:center;padding:0 0 10px;font:600 clamp(10px,1.2vw,20px) Orbit;transition:background .15s,box-shadow .18s,translate .14s}
+#echoKeys button:before{content:'';position:absolute;inset:14% 45% auto;height:2px;background:#ebfcff;box-shadow:0 0 7px #bcfaff}
+#echoKeys button:hover{background-color:#66b0d0}
+#echoKeys button:is(:active,.struck){background:linear-gradient(#fff5cd,#ffbc75);border-color:#ffedba;color:#382314;box-shadow:0 0 32px #ffbc6ebb;translate:0 4px}
+#echoHint{font-size:clamp(12px,1.12vw,18px);margin:2.3vh 0;min-height:23px;letter-spacing:.05em}.echoOps{display:flex;gap:9px}#echoStart{background:#ffdfb8;color:#211c28;border-color:#ffecd1}
+@media(max-aspect-ratio:1/1){#limen{align-items:flex-end;padding-bottom:6vh}#limen:before{background:linear-gradient(#0209184f,transparent 18%,#05163033 35%,#041021e6 61%,#040919),url(atrium.webp) 90% top/auto 141% no-repeat}.beyondTop{font-size:9px}.echoDesk{width:100%}.echoDesk h2{font-size:clamp(30px,6vh,55px)}#echoKeys{padding:6px}#echoKeys button{height:10vh}#returnSky{font-size:12px;padding:10px 12px}#echoHint{letter-spacing:0;white-space:nowrap;font-size:11px}}
 @media(max-height:550px){.beyondTop span,.echoDesk small{display:none}.beyondTop{justify-content:flex-end;z-index:1;pointer-events:none}#returnSky{pointer-events:auto}#echoKeys button{height:48px}.echoDesk h2{font-size:27px}.echoDesk{width:min(51vw,400px)}#echoHint{font-size:10px;margin:5px 0}.echoOps button{font-size:12px;padding:7px}}
 /* 普通放映保留原画幅；影院在同一播放层切换，底部用浏览器的实时光学倒影。 */
 #theater{font-size:13px;background:#091733d1;padding:7px 13px;color:var(--ice);border:1px solid var(--edge);margin:0 16px 0 auto;white-space:nowrap}

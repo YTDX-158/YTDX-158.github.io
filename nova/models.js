@@ -30,24 +30,31 @@ function mountModels(){
  block(base,tangerine,0,-.816,.507,.063,.185,.063);ball(base,alloy,0,-.614,0,.546,.263,.505);halo(base,neon,0,-.804,0,.31,.039).rotation.x=1.57;
  block(antenna,carbon,0,.82,-.12,.042,.27,.048);ball(antenna,gold,0,1,-.12,.096,.096,.096);
  const ring=halo(antenna,tangerine,0,.82,-.12,.56,.024);ring.rotation.x=1.37;
- // 巡航机，箭形舷翼与脉冲尾流。
- ball(ship,shell,.06,0,0,.92,.14,.23);ball(ship,screen,.19,.07,.04,.408,.114,.19);
- for(let s of [-1,1]){block(ship,alloy,-.23,0,.32*s,.31,.074,.94).rotation.y=-s*.97;block(ship,tangerine,-.53,.02,.57*s,.5,.09,.11);ball(ship,neon,-.91,.02,.57*s,.22,.039,.042)}
- const plume=ball(ship,neon,-1.1,0,0,.51,.055,.066);
+ const vessel=buildCruiser(T,ship);vessel.pose(0,.38);
+ let inspectShip=false,shipOpen=0;
  const squad=Array.from({length:4},()=>{const craft=ship.clone();scene.add(craft);craft.visible=false;return craft});
  let fleetStart=-99;
  addEventListener('fleetEnd',()=>{fleetStart=-99;wake()});
  addEventListener('convoy',()=>{fleetStart=clock3;wake()});
  const wire=$('#wire'),explode=$('#explode');let separation=0,turn=.2,nod=.09,grip,follow=0,ptx=0,pty=0,blink=0,clock3=0,raf=0,prev=0,dirty=true;
  const pressed=(el,v)=>el.setAttribute('aria-pressed',String(v));
- function lines(on){robot.traverse(o=>{if(o.isMesh)o.material.wireframe=on});pressed(wire,on)}
+ function lines(on){vessel.metal.wireframe=on;robot.traverse(o=>{if(o.isMesh)o.material.wireframe=on});pressed(wire,on)}
  function split(on){separation=+on;pressed(explode,on);sound.cue(on?'unseal':'seal');wake()}
- wire.onclick=()=>{lines(!shell.wireframe);sound.cue('scan',-.23);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{turn=.2;nod=.09;lines(false);split(false)};lines(false);pressed(explode,false);
+ wire.onclick=()=>{lines(!shell.wireframe);sound.cue('scan',-.23);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{turn=inspectShip?-.52:.2;nod=inspectShip?.84:.09;lines(false);split(false)};lines(false);pressed(explode,false);
+ const swap=$('#switchCraft');
+ swap.onclick=()=>{
+  inspectShip=!inspectShip;shipOpen=0;
+  const label=$('.spec h2');label.replaceChildren(document.createTextNode(inspectShip?'巡航机 ':'小仰 '),make('small','',inspectShip?'Y–06':'YA–01'));
+  $('.spec .signal').textContent=inspectShip?'YTDX　/　UNIT 06':'YTDX　/　UNIT 01';
+  $('.spec p').textContent=inspectShip?'双流道轨道巡航机':'航站引导员';
+  swap.textContent=inspectShip?'查看小仰':'查看巡航机';
+  $('#spin').click();wake();
+ };
  unit.onpointerdown=e=>{grip=[turn,nod,e.clientX,e.clientY];unit.setPointerCapture(e.pointerId)};
  unit.onpointermove=e=>{if(grip){sound.drag(e);turn=grip[0]+(e.clientX-grip[2])*.013;nod=Math.max(-1.3,Math.min(1.3,grip[1]+(e.clientY-grip[3])*.011));wake()}};
  unit.onlostpointercapture=()=>grip=null;unit.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){turn+=e.key==='ArrowRight'?.25:-.25;e.preventDefault();wake()}};
  addEventListener('pointermove',e=>{ptx=e.clientX;pty=e.clientY});bot.addEventListener('click',()=>{blink=clock3+.43;wake()});
- shipHit.onclick=()=>{follow=clock3+3;announce('巡航机　/　Y–06');sound.cue('flight',ship.position.x/innerWidth*1.6-.8||.1);wake()};
+ shipHit.onclick=()=>{follow=clock3+4.8;announce('巡航机　/　Y–06');sound.cue('flight',ship.position.x/innerWidth*1.6-.8||.1);wake()};
  // 每部真片对应一颗旋转球体，空位继续由无交互的灰点表示。
  const planets=films.map((f,i)=>{
   const obj=group3(orbs),color=[0xffa338,0x4ac7ff,0xff76bc,0x6bffe0,0x9474ff][i%5];
@@ -67,10 +74,12 @@ function mountModels(){
   if(!dirty&&motion&&now-prev<(window.novaFrame||0)){raf=requestAnimationFrame(draw);return}
   let dt=Math.min((now-prev)*.001,.06);prev=now;if(motion)clock3+=dt;
   const lab=view==='lab'&&body.dataset.lab==='drone',map=view==='atlas';
-  robot.visible=lab||bot.offsetWidth>0;ship.visible=view==='home'&&!inTransit;orbs.visible=map;
+  const docked=lab&&inspectShip,cruise=view==='home'&&!inTransit;
+  robot.visible=lab?!inspectShip:bot.offsetWidth>0;ship.visible=cruise||docked;orbs.visible=map;
+  if(!lab&&vessel.metal.wireframe)lines(false);
   const elapsed=(clock3-fleetStart)/6.8;
   for(const [i,craft] of squad.entries()){
-   craft.visible=ship.visible&&motion&&elapsed>=0&&elapsed<1;
+   craft.visible=cruise&&motion&&elapsed>=0&&elapsed<1;
    if(!craft.visible)continue;
    const u=elapsed*1.66-.22-i*.076;
    craft.position.set(innerWidth*u,-innerHeight*(.235-.095*u+.037*i+.014*Math.sin(u*5)),15-i);
@@ -104,9 +113,18 @@ function mountModels(){
    const target=lab?separation:0;for(const {p,shift}of parts)p.position.lerp(shift.clone().multiplyScalar(target),motion?.135:1);
    if(!lab&&shell.wireframe)lines(false);
   }
-  if(ship.visible){const w=innerWidth,h=innerHeight,zoom=motion?Math.min(1,Math.max(0,(follow-clock3)*1.8),Math.max(0,(clock3-follow+3)*1.8)):0;
-   const a=(clock3*.028+.44)%1,x=w*((a*1.32-.16)*(1-zoom)+zoom*.49),y=h*(.196+.038*Math.cos(a*6.28)+zoom*.098),scale=Math.min(w,h)*(.05+.135*zoom);
-   if(motion&&!zoom)sound.passing(x/w);ship.position.set(x,-y,10);ship.rotation.set(.51+.28*Math.sin(clock3*.4),-.27,.21);ship.scale.setScalar(scale);plume.scale.x=.51+.42*(window.novaPower||0)+.15*Math.sin(clock3*15.);
+  if(docked){
+   const r=unit.getBoundingClientRect(),scale=Math.min(r.width/3.85,r.height/3.58);
+   shipOpen+=(separation-shipOpen)*(motion?.14:1);
+   vessel.pose(shipOpen,0);ship.position.set(r.x+r.width*.5,-r.y-r.height*.5,50);
+   ship.scale.setScalar(scale);ship.rotation.set(nod,turn,.14,'YXZ');
+  }else if(cruise){
+   const w=innerWidth,h=innerHeight,span=follow-clock3;
+   const a=(clock3*.028+.44)%1,t=motion?Math.min(1,Math.max(0,span*1.45),Math.max(0,(4.8-span)*1.45)):0,zoom=t*t*(3-2*t);
+   const x=w*((a*1.32-.16)*(1-zoom)+zoom*.59),y=h*(.196+.038*Math.cos(a*6.28)+zoom*.103),scale=Math.min(w,h)*(.056+.128*zoom);
+   if(motion&&!zoom)sound.passing(x/w);
+   ship.position.set(x,-y,10);ship.rotation.set(.71+.14*Math.sin(clock3*.4)+zoom*.23,-.28+zoom*.46*Math.cos(span*1.16),.14+.13*zoom,'YXZ');ship.scale.setScalar(scale);
+   vessel.pose(0,.4+.32*(window.novaPower||0)+.09*Math.sin(clock3*15));
    shipHit.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
   }
   if(map){const r=sky.getBoundingClientRect();for(const {obj,f,globe} of planets){let p=points.find(g=>g.film===f);obj.visible=!!p;if(!p)continue;

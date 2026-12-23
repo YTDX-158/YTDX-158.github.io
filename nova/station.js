@@ -101,7 +101,21 @@
  // 档案按钮由 polish.js 依据当前作品生成。
  const route=[['home','点头盔可飞入星图。要我带你看悬浮片墙吗？','去矩阵','matrix'],['matrix','试试“聚合”，40 块屏幕会拼成 YTDX。','进入星图','atlas'],['atlas','拖动星系，双击亮星放映。黑洞里也藏着东西。','去放映舱','reel'],['lab','在这里能查看我的机体构造，也可以试着弹一段旋律。','回主界面','home'],['reel','拖动选片，或用方向键切换。','看制作档案','lab'],['index','可以搜索片名和制作分工。','去星图','atlas'],['bio','在实验室里有两部作品的资料。','去实验室','lab']];
  const coach=$('#coach'),guideBot=$('#guideBot');let taps=0;
- guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;guideBot.dataset.mood=taps%4===0?'cross':'happy';$('#coach p').textContent=taps%4===0?'别戳啦，天线要歪了！星图中央的黑洞藏着第八舱。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};sound.cue('robot',taps-1)};
+ // 避开模型轮廓、悬浮移位和底部铭牌。以实际锚点选边，切屏同步重排。
+ function placeCoach(){
+  if(coach.hidden)return;
+  if(!guideBot.offsetWidth){coach.hidden=true;return}
+  const r=guideBot.getBoundingClientRect(),gap=Math.max(18,Math.ceil(r.width*.21)),pad=12;
+  const w=coach.offsetWidth,h=coach.offsetHeight;
+  const x=Math.min(innerWidth-w-pad,Math.max(pad,r.right-w)),y=Math.min(innerHeight-h-pad,Math.max(pad,r.top+(r.height-h)/2));
+  const left=r.left-w-gap,above=r.top-gap-h;
+  if(left>=pad){coach.style.left=left+'px';coach.style.top=y+'px'}
+  else if(above>=pad){coach.style.left=x+'px';coach.style.top=above+'px'}
+  else{coach.style.left=x+'px';coach.style.top=(r.bottom+gap)+'px'}
+ }
+ const resizeCoach=new ResizeObserver(placeCoach);resizeCoach.observe(guideBot);resizeCoach.observe(coach);
+ addEventListener('resize',placeCoach);guideBot.addEventListener('transitionend',placeCoach);
+ guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;guideBot.dataset.mood=taps%4===0?'cross':'happy';$('#coach p').textContent=taps%4===0?'别戳啦，天线要歪了！星图中央的黑洞藏着第八舱。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};placeCoach();sound.cue('robot',taps-1)};
  $('#dismiss').onclick=()=>coach.hidden=true;
  let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');sound.cue('hidden')}});
  // 连续空闲触发慢速镜头；活动时立即恢复。
