@@ -230,7 +230,8 @@ function mountModels(){
     obj.position.set(r.x+p.x*(1-u)+r.width*.5*u,-r.y-p.y*(1-u)-r.height*.49*u,40);
     obj.scale.setScalar((innerWidth<700?11:16)*p.k*(selected?1.22:1)*(1-u)+Math.min(r.width,r.height)*.257*u);
     globe.geometry=close?detailGeo:selected?ballGeo:planetGeo;
-    globe.rotation.y=clock3*.31+(close?angle*1.5:0);obj.rotation.z=-.31+(close?tilt-.72:0);
+    globe.rotation.y=clock3*.31+(close?angle*1.5:0);
+    obj.rotation.z=-.228;obj.rotation.x=(tilt-.72)*(close?1.4:.72);
    }
    if(!survey.hidden)survey.disabled=!group.length;
   }else approach=0;

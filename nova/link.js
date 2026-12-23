@@ -7,7 +7,7 @@ window.itinerary=(()=>{
   try{history[push?'pushState':'replaceState']({nova26:state},'',url);here=location.href}catch{}
  }
  function snapshot(){
-  const snap={room:view,filter,query:$('#query').value,selected:group[idx]?.video,angle,tilt,magnify,
+  const snap={room:view,filter,query:$('#query').value,selected:group[idx]?.video,angle,tilt,magnify,panX,panY,
    near:body.classList.contains('surveying'),scroll:$('#'+view).scrollTop,lab:body.dataset.lab,
    caseName:$('#cases [aria-pressed=true]')?.textContent,stage:$('#labstage').scrollTop};
   dispatchEvent(new CustomEvent('keepRoom',{detail:snap}));return snap;
@@ -23,7 +23,7 @@ window.itinerary=(()=>{
    const at=group.findIndex(f=>f.video===s.selected);if(at>=0)idx=at;
    if(view==='reel')rotate(0);
    if(view==='atlas'){
-    stopDrift();angle=s.angle;tilt=s.tilt;magnify=s.magnify;stalled=performance.now()+1250;
+    stopDrift();angle=s.angle;tilt=s.tilt;magnify=s.magnify;panX=s.panX||0;panY=s.panY||0;restSky();
     $('#resetSky').textContent=Math.round(magnify*100)+'%';starSize();selectStar(idx);
     if(s.near!==body.classList.contains('surveying'))$('#survey').click();
    }
@@ -70,7 +70,7 @@ window.itinerary=(()=>{
   if(player.open||restoring||inTransit)return;
   clearTimeout(checkpoint);checkpoint=setTimeout(()=>{
    if(!player.open&&!inTransit&&!restoring&&get()?.room===view&&!get()?.film)write(snapshot(),location.href);
-  },190);
+  },1150);
  }
  for(const ev of ['click','input','keyup','pointerup','wheel','scroll'])addEventListener(ev,scheduleSave,{capture:true,passive:true});
  addEventListener('pagehide',()=>{clearTimeout(checkpoint);if(!player.open)write(snapshot(),location.href)});

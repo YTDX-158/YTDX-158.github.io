@@ -4,7 +4,7 @@ const pad=n=>String(n).padStart(2,'0'),make=(tag,cls,text='')=>{const e=document
 const all=films.slice(),player=$('#player'),video=$('video'),body=document.body;
 const poster=f=>'stills/'+f.cover+'.webp',source=f=>'videos/'+f.video+'.mp4';
 let view='home',filter='all',group=all,idx=0,queue=[],current=0,motion=!matchMedia('(prefers-reduced-motion:reduce)').matches,playing=false,bag=[],prevPick=-1;
-let magnify=1;const words={limen:'Esc 返回星图',matrix:'左右拖动换片　·　回车放映　·　Esc 返回',lab:'实验室　·　Esc 返回',atlas:'拖动旋转　·　← → 选片　·　回车放映',home:'滚轮进入放映舱　↓',reel:'滚轮 / ← → 切片　·　回车播放　·　Esc 返回',index:'选择影片直接放映　·　Esc 返回',bio:'Esc 返回主界面'};
+let magnify=1;const words={limen:'Esc 返回星图',matrix:'左右拖动换片　·　回车放映　·　Esc 返回',lab:'实验室　·　Esc 返回',atlas:'滚轮缩放　·　← → 选片　·　点击黑洞穿越',home:'滚轮进入放映舱　↓',reel:'滚轮 / ← → 切片　·　回车播放　·　Esc 返回',index:'选择影片直接放映　·　Esc 返回',bio:'Esc 返回主界面'};
 function fx(){optics.pause(!motion);flight.pause(!motion);body.classList.toggle('still',!motion);let btn=$('#motion');btn.textContent=motion?'Ⅱ':'▷';btn.title=motion?'暂停动效':'开启动效';btn.setAttribute('aria-label',btn.title);if(!motion)gsap.globalTimeline.getChildren(false).forEach(a=>a.progress(1))}
 $('#motion').onclick=()=>{motion=!motion;fx();dispatchEvent(new Event('motionchange'))};fx();
 function tick(){let now=new Date();$('#clock').textContent=[now.getHours(),now.getMinutes(),now.getSeconds()].map(pad).join(':')}
@@ -159,24 +159,42 @@ let watched=new Set();try{watched=new Set(JSON.parse(localStorage.getItem(keyNam
 const identity=f=>films.includes(f)?f.video:'sample-'+all.indexOf(f);
 video.addEventListener('playing',()=>{if(!queue[current])return;watched.add(identity(queue[current]));try{localStorage.setItem(keyName,JSON.stringify([...watched]))}catch{}});
 let points=[],bands=[],angle=.4,tilt=.72,dragSky=null,hold=false,sw=0,sh=0,span=0,orbitFrame=0,then=0,stalled=0;
+const skyHome={angle:.4,tilt:.72,zoom:1},axisX=Math.cos(.228),axisY=Math.sin(.228);
+let panX=0,panY=0,centerX=0,centerY=0,skyBox,trackX,trackY;
+const nearView=()=>body.classList.contains('surveying');
 function starSize(){
  if(view!=='atlas')return;
- const r=sky.getBoundingClientRect(),d=Math.min(2,devicePixelRatio,1800/sky.clientWidth);
- trackBands=null;sw=sky.clientWidth;sh=sky.clientHeight;span=Math.min(sw,sh*1.24)*magnify;
- paths.width=Math.round(sw*d);paths.height=Math.round(sh*d);pen.setTransform(d,0,0,d,0,0);
- const diameter=span*(points.length>12?.67:.92);
- optics.map=[(r.left+sw/2-diameter/2)/innerWidth,(r.top+sh/2-diameter/2)/innerHeight,diameter/innerWidth,diameter/innerHeight];
+ skyBox=sky.getBoundingClientRect();sw=sky.clientWidth;sh=sky.clientHeight;
+ const d=Math.min(2,devicePixelRatio,1800/sw);
+ const w=Math.round(sw*d),h=Math.round(sh*d);
+ if(paths.width!==w||paths.height!==h){paths.width=w;paths.height=h;pen.setTransform(d,0,0,d,0,0);trackBands=null}
  plot();
+}
+function alignSky(){
+ span=Math.min(sw,sh*1.24)*magnify;
+ panX=Math.max(-.28,Math.min(.28,panX));panY=Math.max(-.27,Math.min(.27,panY));
+ centerX=sw*(.5+panX);centerY=sh*(.5+panY);
+ const diameter=span*.67,c=$('#core');
+ if(trackX!==centerX||trackY!==centerY||trackSpan!==span){
+  c.style.left=centerX+'px';c.style.top=centerY+'px';c.style.width=diameter*.166+'px';
+ }
+ optics.map=[(skyBox.left+centerX-diameter/2)/innerWidth,(skyBox.top+centerY-diameter/2)/innerHeight,diameter/innerWidth,diameter/innerHeight,tilt,angle];
 }
 function project(r,a){
  const u=r*Math.cos(a),v=r*Math.sin(a),z=v*Math.sin(tilt),k=1/(1-z/4),y=v*Math.cos(tilt);
- return [sw*.5+span*k*(.974*u+.226*y),sh*.48+span*k*(.974*y-.226*u),k];
+ return [centerX+span*k*(axisX*u+axisY*y),centerY+span*k*(axisX*y-axisY*u),k];
+}
+// Inverse of the perspective orbit plane. A grab at the bottom turns opposite a grab at the top.
+function unproject(x,y){
+ const dx=(x-centerX)/span,dy=(y-centerY)/span,u=axisX*dx-axisY*dy,v=(axisY*dx+axisX*dy)/Math.cos(tilt);
+ return {r:Math.hypot(u,v)/(1+v*Math.sin(tilt)/4),a:Math.atan2(v,u)};
 }
 // Orbital tracks depend on the viewport and tilt, not the moving star angle.
 let tracks,trackTilt,trackSpan,trackBands;
-function plot(){if(!motion)dispatchEvent(new Event('position3d'));
+function plot(){if(view!=='atlas'||!skyBox)return;alignSky();if(!motion)dispatchEvent(new Event('position3d'));
  pen.clearRect(0,0,sw,sh);
- if(trackBands!==bands||trackTilt!==tilt||trackSpan!==span){
+ if(trackBands!==bands||trackTilt!==tilt||trackSpan!==span||trackX!==centerX||trackY!==centerY){
+  trackX=centerX;trackY=centerY;
   trackBands=bands;trackTilt=tilt;trackSpan=span;
   tracks=[...bands,.118,.129,.466].map(radius=>{
    const curve=new Path2D();
@@ -189,7 +207,7 @@ function plot(){if(!motion)dispatchEvent(new Event('position3d'));
   pen.strokeStyle=band?'#81dfff9c':'#8ed6ff54';pen.lineWidth=band?1.15:.75;pen.setLineDash(band?[]:[2,5]);pen.stroke(curve);
  }
  const active=group.length?points[idx]:null;
- if(active){pen.beginPath();pen.moveTo(sw/2,sh*.48);pen.lineTo(...project(active.radius,active.a+angle));pen.strokeStyle='#a5ffffbd';pen.setLineDash([4,6]);pen.stroke()}
+ if(active){pen.beginPath();pen.moveTo(centerX,centerY);pen.lineTo(...project(active.radius,active.a+angle));pen.strokeStyle='#a5ffffbd';pen.setLineDash([4,6]);pen.stroke()}
  const visits=[...watched].map(id=>points.find(p=>p.film&&identity(p.film)===id)).filter(Boolean);
  if(visits.length>1){pen.beginPath();for(const p of visits)pen.lineTo(...project(p.radius,p.a+angle).slice(0,2));pen.setLineDash([4,4]);pen.strokeStyle='#ffd98a';pen.lineWidth=1.5;pen.stroke()}
  for(const p of points){const [x,y,k]=project(p.radius,p.a+angle);p.x=x;p.y=y;p.k=k;p.el.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+k+')';p.el.style.zIndex=p===active?99:Math.round(50*k)}
@@ -212,11 +230,13 @@ function selectStar(i,audible=false){
   box.animate([{translate:innerWidth>750?'15px 0':'0 9px',opacity:.72},{translate:'0 0',opacity:1}],{duration:380,easing:'ease-out'});
   p.el.querySelector('b').animate([{scale:'1.24'},{scale:'1'}],{duration:580,easing:'ease-out'});
  }
+ if(audible){restSky();focusStar(idx)}
  if(audible)sound.cue('star',films.indexOf(f),points[idx].el.getBoundingClientRect().x/innerWidth*1.6-.8);
  $('#seen').textContent='已看 '+group.filter(g=>watched.has(identity(g))).length+' / '+group.length;plot();
 }
 // 空位仅属于星图，不生成虚构的影片、封面、播放地址或观看记录。
 function refreshAtlas(){
+ stopDrift();
  const slots=films.map((film,i)=>({film,id:i+1}));
  for(const [vertical,capacity] of [[false,25],[true,15]]){
   const used=films.filter(f=>!!f.vertical===vertical).length;
@@ -233,32 +253,76 @@ function refreshAtlas(){
   el.append(make('b','',label));el.disabled=!film;
   if(film){
    el.classList.toggle('award',film.note?.includes('三等奖')||false);el.classList.toggle('flagship',!!film.detail);el.title=film.title;el.setAttribute('aria-label','星点 '+label+' '+film.title);el.classList.toggle('lit',watched.has(identity(film)));
-   window.paintProgress?.(el,film);el.append(make('span','',film.title));el.onclick=()=>{selectStar(i,true);stalled=performance.now()+1500};
+   window.paintProgress?.(el,film);el.append(make('span','',film.title));el.onclick=()=>{selectStar(i,true)};
   }else el.setAttribute('aria-label','星点 '+label+' 暂无作品');
   $('#stars').append(el);points.push({el,film,...places[(i*step)%n]});
  });
- $('#guide').textContent=group.length+' 部作品　/　'+n+' 个星位　·　灰位预留 · 点击黑洞穿越';
+ $('#guide').textContent=group.length+' 部作品　/　'+n+' 星位　·　拖轨旋转　空白上下倾斜　双击复位';
  $('#inspect').hidden=!group.length;starSize();selectStar(idx);resumeOrbit();
 }
 $('#west').onclick=()=>selectStar(idx-1,true);$('#east').onclick=()=>selectStar(idx+1,true);
 $('#launch').onclick=$('#lensPlay').onclick=()=>play(group,idx);
-let suppress=false,driftFrame=0,velocity=0,lastDrag=0;
-function stopDrift(){cancelAnimationFrame(driftFrame);velocity=0}
-function drift(t){
- const dt=Math.min(36,t-lastDrag);lastDrag=t;
- if(!motion||view!=='atlas'||document.hidden||player.open||Math.abs(velocity)<.000045)return;
- angle+=velocity*dt;velocity*=Math.exp(-dt/190);plot();driftFrame=requestAnimationFrame(drift);
+let suppress=false,driftFrame=0,velocity=0,lastDrag=0,focusTimer,glide;
+const deltaArc=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function stopDrift(){clearTimeout(focusTimer);glide?.kill();glide=null;cancelAnimationFrame(driftFrame);velocity=0}
+function restSky(){stalled=performance.now()+8500}
+function glideSky(a,t=tilt,z=magnify,x=panX,y=panY){
+ stopDrift();restSky();const o={a:angle,t:tilt,z:magnify,x:panX,y:panY};
+ const update=()=>{angle=o.a;tilt=o.t;magnify=o.z;panX=o.x;panY=o.y;$('#resetSky').textContent=Math.round(magnify*100)+'%';plot()};
+ const end={a:angle+deltaArc(a-angle),t,z,x,y};
+ if(!motion){Object.assign(o,end);update();return}
+ glide=gsap.to(o,{...end,duration:.68,ease:'power3.inOut',onUpdate:update});
 }
-for(const ev of ['room','motionchange','before-show'])addEventListener(ev,stopDrift);
+function focusStar(i){
+ if(nearView()||!motion||!points[i])return;
+ // Keep the target still during the double-click window.
+ focusTimer=setTimeout(()=>{if(view==='atlas'&&idx===i&&!player.open&&!nearView())glideSky(1.26-points[i].a,tilt,Math.min(1.12,magnify),0,0)},310);
+}
+function resetView(){if(!nearView())glideSky(skyHome.angle,skyHome.tilt,skyHome.zoom,0,0)}
+function zoomAt(z,x=centerX,y=centerY,dx=0,dy=0){
+ stopDrift();restSky();const next=Math.max(.7,Math.min(1.46,z)),k=next/magnify;
+ panX+=(dx+(1-k)*(x-centerX))/sw;panY+=(dy+(1-k)*(y-centerY))/sh;
+ magnify=next;$('#resetSky').textContent=Math.round(next*100)+'%';plot();dispatchEvent(new Event('position3d'));
+}
+function drift(t){
+ const dt=Math.max(0,Math.min(40,t-lastDrag));lastDrag=t;
+ if(!motion||view!=='atlas'||document.hidden||player.open||Math.abs(velocity)<.00004)return;
+ angle+=velocity*dt;velocity*=Math.exp(-dt/158);plot();driftFrame=requestAnimationFrame(drift);
+}
+for(const ev of ['room','motionchange','before-show'])addEventListener(ev,()=>{stopDrift();dragSky=null;hold=false});
 sky.addEventListener('pointerdown',stopDrift,true);
-window.addEventListener('pointerup',e=>{if(e.pointerId===dragSky?.id&&suppress&&performance.now()-lastDrag<110&&motion){stalled=performance.now()+930;driftFrame=requestAnimationFrame(drift)}});
-sky.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;suppress=false;if(e.target.closest('#core'))return;dragSky={x:e.clientX,y:e.clientY,a:angle,t:tilt,id:e.pointerId}};
-sky.onpointermove=e=>{if(dragSky?.id!==e.pointerId)return;let dx=e.clientX-dragSky.x,dy=e.clientY-dragSky.y;if(Math.hypot(dx,dy)<6&&!suppress)return;
- suppress=true;sound.drag(e);sky.setPointerCapture(e.pointerId);const now=performance.now(),next=dragSky.a+dx/span*5;
- velocity=Math.max(-.006,Math.min(.006,(next-angle)/Math.max(10,now-lastDrag)));lastDrag=now;angle=next;tilt=Math.max(.59,Math.min(.94,dragSky.t+dy/span));plot()};
-window.addEventListener('pointerup',()=>dragSky=null);window.addEventListener('pointercancel',()=>dragSky=null);
+sky.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return;suppress=false;restSky();if(e.target.closest('#core'))return;
+ const r=sky.getBoundingClientRect(),p=unproject(e.clientX-r.left,e.clientY-r.top);
+ const onRing=e.target.closest('.starNode')||bands.some(a=>Math.abs(a-p.r)*span<13);
+ dragSky={id:e.pointerId,x:e.clientX,y:e.clientY,r,a:angle,t:tilt,rad:p.a,kind:nearView()?'planet':onRing?'ring':''};lastDrag=performance.now();
+};
+sky.onpointermove=e=>{
+ const g=dragSky;if(!g||g.id!==e.pointerId)return;
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.hypot(dx,dy)<6&&!suppress)return;
+ if(!suppress){sky.setPointerCapture(e.pointerId);$('.hoverFilm').hidden=true}
+ suppress=true;sound.drag(e);restSky();const now=performance.now();
+ if(!g.kind)g.kind=Math.abs(dy)>Math.abs(dx)*.88?'tilt':'ring';
+ let next=angle;
+ if(g.kind==='ring'){
+  const p=unproject(e.clientX-g.r.left,e.clientY-g.r.top);
+  if(p.r>.065&&g.rad!==null)next+=deltaArc(p.a-g.rad);
+  g.rad=p.r>.065?p.a:null;
+ }else{
+  if(g.kind==='planet')next=g.a+dx/span*4.25;
+  tilt=Math.max(.32,Math.min(1.12,g.t+dy/span*1.42));
+ }
+ velocity=Math.max(-.004,Math.min(.004,(next-angle)/Math.max(10,now-lastDrag)));lastDrag=now;angle=next;plot();
+};
+window.addEventListener('pointerup',e=>{
+ if(e.pointerId!==dragSky?.id)return;
+ if(suppress&&performance.now()-lastDrag<95&&motion)driftFrame=requestAnimationFrame(drift);
+ dragSky=null;restSky();if(e.pointerType==='touch')hold=false;
+});
+window.addEventListener('pointercancel',()=>{dragSky=null;hold=false;stopDrift()});
 sky.addEventListener('click',e=>{if(suppress&&e.detail)e.stopPropagation();suppress=false},true);
-sky.onpointerover=e=>hold=!!e.target.closest('button');sky.onpointerleave=()=>hold=false;
+sky.addEventListener('dblclick',e=>{if(!e.target.closest('button')&&!suppress)resetView()});
+sky.onpointerover=e=>hold=e.pointerType==='mouse'&&!!e.target.closest('button');sky.onpointerleave=()=>hold=false;
 window.addEventListener('resize',starSize);document.addEventListener('visibilitychange',resumeOrbit);$('#motion').addEventListener('click',resumeOrbit);
 // 兼容旧作品详页和已分享的书签。
 function openRoute(){

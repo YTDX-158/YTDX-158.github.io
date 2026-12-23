@@ -25,3 +25,10 @@
 .edgeSpark{position:absolute;display:block;width:35px;height:19px;top:50%;left:50%;pointer-events:none;transform:translate(-50%,-50%);opacity:0;background:radial-gradient(ellipse,#a0faff52,transparent 70%);transition:opacity .2s;mix-blend-mode:screen}
 body:not(.still):not([data-quality="0"]) button:hover>.edgeSpark{opacity:1}
 }
+
+/* Keep the core hit target at the projected center even on narrow screens. */
+#sky:active{cursor:grabbing}
+#sky .starNode:disabled{pointer-events:none}
+#sky #core{min-width:30px}
+#resetSky{font-variant-numeric:tabular-nums}
+@media(max-width:540px){#atlas #guide{font-size:clamp(9px,2.72vw,11px);letter-spacing:0}}

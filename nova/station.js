@@ -70,28 +70,36 @@
  addEventListener('resize',arrangeWall);addEventListener('before-show',stop);player.addEventListener('close',()=>preview());document.addEventListener('visibilitychange',()=>preview());
  addEventListener('keydown',e=>{if(view!=='matrix'||player.open||e.metaKey||e.ctrlKey||e.altKey)return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1);$('#mPlay').focus()}else if(e.key==='Enter'&&(e.target===body||e.target.matches('nav [aria-current]'))){e.preventDefault();play(films,active)}});
 // 星图的真实球体与 DOM 选择器共用投影，灰位永远不装载片源。
- function zoom(next){magnify=Math.max(.7,Math.min(1.38,next));$('#resetSky').textContent=Math.round(magnify*100)+'%';starSize();dispatchEvent(new Event('position3d'))}
- // 双指接管期间停掉单指旋转，结束时吞掉同一次触摸合成的点击。
- const fingers=new Map();let pinch=null;
- function distance(){const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}
+ // Two fingers control both centroid and scale without inheriting a one-finger fling.
+ const fingers=new Map();let pinch;
+ function touchPose(){
+  const [[a,b],[c,d]]=[...fingers.values()],r=sky.getBoundingClientRect();
+  return {x:(a+c)/2-r.left,y:(b+d)/2-r.top,d:Math.max(10,Math.hypot(c-a,d-b))};
+ }
  sky.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch')return;fingers.set(e.pointerId,[e.clientX,e.clientY]);
-  if(fingers.size===2){pinch=[Math.max(8,distance()),magnify];dragSky=null;suppress=true;for(const id of fingers.keys())sky.setPointerCapture(id)}
+  if(e.pointerType!=='touch'||nearView())return;fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(fingers.size===2){pinch=touchPose();dragSky=null;suppress=true;stopDrift();for(const id of fingers.keys())sky.setPointerCapture(id)}
  },true);
- sky.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pinch&&fingers.size===2){zoom(pinch[1]*distance()/pinch[0]);stalled=performance.now()+500}
+ sky.addEventListener('pointermove',e=>{
+  if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pinch&&fingers.size===2){const p=touchPose();zoomAt(magnify*p.d/pinch.d,pinch.x,pinch.y,p.x-pinch.x,p.y-pinch.y);pinch=p}
  },true);
- for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null});
- $('#more').onclick=()=>zoom(magnify+.12);$('#less').onclick=()=>zoom(magnify-.12);$('#resetSky').onclick=()=>zoom(1);
- sky.addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();zoom(magnify-Math.sign(e.deltaY)*.09);sound.cue('scan',0)},{passive:false});
+ for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{fingers.delete(e.pointerId);pinch=fingers.size===2?touchPose():null});
+ addEventListener('room',()=>{fingers.clear();pinch=null});
+ $('#more').onclick=()=>zoomAt(magnify+.12);$('#less').onclick=()=>zoomAt(magnify-.12);$('#resetSky').onclick=resetView;
+ sky.addEventListener('wheel',e=>{
+  if(e.ctrlKey||nearView())return;e.preventDefault();const r=sky.getBoundingClientRect();
+  zoomAt(magnify*Math.exp(-Math.max(-.12,Math.min(.12,e.deltaY*(e.deltaMode?.025:.001)))),e.clientX-r.left,e.clientY-r.top);
+  sound.cue('scan',0);
+ },{passive:false});
  let hover=make('div','hoverFilm');hover.hidden=true;sky.append(hover);
- $('#stars').onpointerover=e=>{let target=e.target.closest('.starNode:enabled');if(!target||e.pointerType==='touch')return;const p=points.find(p=>p.el===target);if(!p)return;hover.replaceChildren(artwork(p.film),make('span','',p.film.title+' · '+p.film.duration));hover.hidden=false;hover.style.left=Math.min(sw-170,Math.max(5,p.x-80))+'px';hover.style.top=(p.y>135?p.y-128:p.y+35)+'px'};
+ $('#stars').onpointerover=e=>{let target=e.target.closest('.starNode:enabled');if(!target||dragSky||e.pointerType==='touch')return;const p=points.find(p=>p.el===target);if(!p)return;hover.replaceChildren(artwork(p.film),make('span','',p.film.title+' · '+p.film.duration));hover.hidden=false;hover.style.left=Math.min(sw-170,Math.max(5,p.x-80))+'px';hover.style.top=(p.y>135?p.y-128:p.y+35)+'px'};
  $('#stars').onpointerout=()=>hover.hidden=true;sky.addEventListener('pointerdown',()=>hover.hidden=true);addEventListener('room',()=>hover.hidden=true);
  $('#stars').addEventListener('dblclick',e=>{if(e.target.closest('button:enabled')){if(motion)flight.warp(.89);play(group,idx)}});
  // 中央引力井：用已有星位做向心运动，缩短动效时直接抵达。
  let collapse;
  $('#core').onclick=()=>{
-  if(collapse)return;window.itinerary?.leave();
+  if(collapse)return;stopDrift();window.itinerary?.leave();
   if(!motion){go('limen');return}
   sound.cue('gravity');flight.warp(1.6);const start=angle;
   const fall={v:0};
@@ -175,7 +183,7 @@
   if(view==='lab'&&s.lab){choose(s.lab);if(s.lab==='film')$$('#cases button').find(b=>b.textContent===s.caseName)?.click();$('#labstage').scrollTop=s.stage||0}
  });
  function room(ev){coach.hidden=true;busy();stop();if(view==='matrix'){arrangeWall();preview()}
-  if(view==='atlas'){zoom(1);recordStars()}
+  if(view==='atlas'){panX=panY=0;magnify=1;$('#resetSky').textContent='100%';starSize();recordStars()}
   if(ev&&!ev.detail.initial&&shouldTravel(view)&&view==='index')flare()
   if(view==='lab')choose(body.dataset.lab||'drone');
  }
