@@ -2,14 +2,17 @@
 // Y–06 双流道巡航机。X 为航向，Y 为机背，Z 为翼展；同一模型用于巡航、过境和检修。
 function buildCruiser(T,ship){
  const ceramic=0xe4edf5,white=0xfaffff,slate=0x3e5372,carbon=0x101929,steel=0x899cb0,amber=0xff5e0b,blue=0x053963,ice=0x65faff;
- const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.34,side:T.DoubleSide,flatShading:true});
+ const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.32,roughness:.31,side:T.DoubleSide,flatShading:true});
+ const satin=metal.clone(),visor=metal.clone(),nozzles=[];
+ satin.metalness=.84;satin.roughness=.25;visor.metalness=.72;visor.roughness=.085;visor.envMapIntensity=2.35;
  const light=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
  const groups=[],plumes=[],bins=new Map();
  function module(x,y,z){const node=new T.Group();ship.add(node);groups.push({node,delta:new T.Vector3(x,y,z)});return node}
  // 组内按材质批处理。几何细节增加时不为每道刻线另开一次绘制。
  function faces(node,c,points,glow=false){
-  const key=node.id+':'+glow;
-  if(!bins.has(key))bins.set(key,{node,mat:glow?light:metal,p:[],rgb:[]});
+  const mat=glow?light:c===blue?visor:[steel,slate,carbon].includes(c)?satin:metal;
+  const key=node.id+':'+mat.id;
+  if(!bins.has(key))bins.set(key,{node,mat,p:[],rgb:[]});
   const bin=bins.get(key),color=new T.Color(c);
   for(let i=1;i<points.length-1;i++)for(const u of [points[0],points[i],points[i+1]]){bin.p.push(...u);bin.rgb.push(color.r,color.g,color.b)}
  }
@@ -43,6 +46,7 @@ function buildCruiser(T,ship){
   skin(white,[[.81,.092],[.56,.133],[.048,.435],[.025,.36]],.061,.016);
   hull(wing,carbon,[[-1.06,.042,.038,.041],[-.83,.042,.054,.053],[-.58,.036,.013,.015]],s*.984,8);
   hull(wing,s>0?0xff4c28:ice,[[-.815,.047,.052,.056],[-.755,.047,.04,.044]],s*.984,8,true);
+  hull(keel,carbon,[[-.62,-.102,.055,.04],[.28,-.086,.052,.034],[.74,-.036,.025,.013]],s*.115,8);
   hull(keel,ice,[[-.33,.045,.016,.018],[.42,.048,.012,.014]],s*.22,6,true);
   hull(jet,carbon,[[-1.068,.01,.119,.109],[-.81,.015,.168,.149],[-.38,.035,.169,.159],[.121,.079,.096,.088]],z,12);
   hull(jet,ceramic,[[-.848,.021,.171,.152],[-.61,.042,.18,.169],[-.27,.061,.151,.144],[.108,.083,.114,.098]],z,12);
@@ -58,13 +62,38 @@ function buildCruiser(T,ship){
   fin(slate,[[-.83,.106],[-1.03,.515],[-.877,.501],[-.375,.13]],0);
   fin(white,[[-.79,.167],[-.98,.48],[-.89,.473],[-.475,.166]],.006);
   fin(amber,[[-.972,.401],[-1.043,.53],[-.88,.515],[-.753,.419]],.012);
+  // 翻滚时可见的腹板、导光条、检修盖与成组散热片。
+  skin(ceramic,[[.43,.21],[-.61,.88],[-.87,.94],[-.68,.48],[-.49,.21]],-.054,.009);
+  skin(amber,[[-.57,.812],[-.743,.924],[-.893,.95],[-.83,.84]],-.061,.006);
+  skin(carbon,[[.24,.255],[-.58,.73],[-.735,.77],[-.63,.57]],-.062,.006);
+  skin(ice,[[.18,.28],[-.58,.7],[-.65,.718],[-.58,.666]],-.065,.004,true);
+  for(let j=0;j<6;j++){
+   const x=-.71+.065*j;
+   hull(jet,steel,[[x,-.118,.062,.021],[x+.026,-.118,.066,.021]],z,8);
+  }
+  // 翼面检修缝、警示条、紧固件与进气道涡扇。
+  for(let j=0;j<5;j++){
+   const x=-.47-j*.057;skin(j%2?amber:carbon,[[x,.705],[x-.031,.709],[x-.061,.768],[x-.03,.764]],.067,.004);
+  }
+  for(const k of [.615,.834])skin(slate,[[-.81,k],[-.38,k-.073],[-.384,k-.085],[-.807,k-.012]],.064,.004);
+  for(let j=0;j<7;j++){
+   const x=-.45+j*.115;hull(keel,steel,[[x,.09,.009,.01],[x+.017,.09,.01,.01]],s*(.225-.009*j),6);
+  }
+  for(let j=0;j<12;j++){
+   const blade=(a,r)=>[.18,.084+r*Math.cos(a),z+r*Math.sin(a)];const a=j*Math.PI/6;
+   faces(jet,steel,[blade(a,.022),blade(a+.24,.073),blade(a+.48,.071),blade(a+.13,.02)]);
+  }
+  hull(jet,steel,[[.175,.084,.028,.028],[.204,.084,.01,.01]],z,10);
+  const iris=new T.Mesh(new T.CylinderGeometry(.123,.092,.105,16,1,true),new T.MeshStandardMaterial({color:steel,metalness:.77,roughness:.23,side:T.DoubleSide,emissive:0x009acf}));
+  iris.rotation.z=-Math.PI/2;iris.position.set(-1.097,.012,z);jet.add(iris);nozzles.push(iris);
   const plume=new T.Mesh(new T.ConeGeometry(.077,1,12),new T.MeshBasicMaterial({color:0x69faff,transparent:true,opacity:.82,blending:T.AdditiveBlending,depthWrite:false}));
   plume.rotation.z=Math.PI/2;plume.position.set(-1.275,.012,z);jet.add(plume);plumes.push(plume);
  }
  for(const {node,mat,p,rgb} of bins.values()){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.computeVertexNormals();node.add(new T.Mesh(geo,mat));
  }
- return {metal,pose(open,thrust){
+ return {metal,wire(on){ship.traverse(m=>{if(m.isMesh)m.material.wireframe=on})},pose(open,thrust){
+  for(const iris of nozzles){iris.scale.y=1.35-.57*thrust;iris.scale.x=iris.scale.z=.94+.19*thrust;iris.material.emissiveIntensity=thrust*.95}
   for(const {node,delta} of groups)node.position.copy(delta).multiplyScalar(open);
   for(const m of plumes){m.scale.y=thrust;m.position.x=-1.065-thrust/2;m.visible=thrust>0}
  }};

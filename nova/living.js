@@ -111,6 +111,10 @@
  function strike(i){
   const k=keys[i];k.classList.add('struck');setTimeout(()=>k.classList.remove('struck'),320);
   sound.echo?.(notes[i]);
+  if(motion&&body.dataset.quality!=='0'){
+   const pulse=$('#limen');pulse.style.setProperty('--noteX',12+i*11+'%');
+   pulse.classList.remove('resonating');void pulse.offsetWidth;pulse.classList.add('resonating');
+  }
  }
  notes.forEach((n,i)=>{
   const b=make('button','', ['E','F♯','G♯','B','C♯','E⁺','F♯⁺','G♯⁺'][i]);keys.push(b);$('#echoKeys').append(b);

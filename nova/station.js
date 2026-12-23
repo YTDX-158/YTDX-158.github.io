@@ -109,13 +109,39 @@
   const w=coach.offsetWidth,h=coach.offsetHeight;
   const x=Math.min(innerWidth-w-pad,Math.max(pad,r.right-w)),y=Math.min(innerHeight-h-pad,Math.max(pad,r.top+(r.height-h)/2));
   const left=r.left-w-gap,above=r.top-gap-h;
-  if(left>=pad){coach.style.left=left+'px';coach.style.top=y+'px'}
-  else if(above>=pad){coach.style.left=x+'px';coach.style.top=above+'px'}
-  else{coach.style.left=x+'px';coach.style.top=(r.bottom+gap)+'px'}
+  const safe=$('header').getBoundingClientRect().bottom+8;
+  const keep=view==='home'?$$('h1,.actions,#phase,.matrixLink,#beacon span,.role,.docktitle,#showcase'):[];
+  const boxes=keep.filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect());
+  const options=[[left,y],[x,above],[x,safe],[pad,safe],[x,r.bottom+gap],[left,above],[pad,above],[left,innerHeight-h-pad]];
+  for(const b of boxes)options.push([x,b.top-h-9],[b.right+10,y],[x,b.bottom+9]);
+  let best=Infinity;
+  for(const [a,b] of options){
+   const u=Math.max(pad,Math.min(innerWidth-w-pad,a)),v=Math.max(pad,Math.min(innerHeight-h-pad,b));
+   const space=Math.max(r.left-u-w,u-r.right,r.top-v-h,v-r.bottom);
+   const overlap=boxes.reduce((sum,k,i)=>sum+(i===0?20:i===1?8:1)*Math.max(0,Math.min(k.right,u+w)-Math.max(k.left,u))*Math.max(0,Math.min(k.bottom,v+h)-Math.max(k.top,v)),0);
+   const cost=Math.max(0,gap-space)*1e7+Math.max(0,safe-v)*2000+overlap;
+   if(cost<best){best=cost;coach.style.left=u+'px';coach.style.top=v+'px'}
+   if(!cost)break;
+  }
  }
  const resizeCoach=new ResizeObserver(placeCoach);resizeCoach.observe(guideBot);resizeCoach.observe(coach);
  addEventListener('resize',placeCoach);guideBot.addEventListener('transitionend',placeCoach);
- guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;guideBot.dataset.mood=taps%4===0?'cross':'happy';$('#coach p').textContent=taps%4===0?'别戳啦，天线要歪了！星图中央的黑洞藏着第八舱。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};placeCoach();sound.cue('robot',taps-1)};
+ let previous,hiddenRoom=false;
+ try{
+  guideBot.dataset.returning=localStorage.getItem('nova-last')?'yes':'no';
+  hiddenRoom=JSON.parse(localStorage.getItem('nova-rooms')||'[]').includes('limen');
+  previous=films.find(f=>f.video===localStorage.getItem('nova-last'));
+ }catch{}
+ addEventListener('room',()=>{if(view==='limen')hiddenRoom=true});
+ video.addEventListener('playing',()=>{if(queue[current]){previous=queue[current];try{localStorage.setItem('nova-last',previous.video)}catch{}}});
+ guideBot.onclick=()=>{const [,tip,cta,to]=route.find(r=>r[0]===view)||route[0];taps++;coach.hidden=false;guideBot.dataset.mood=taps%4===0?'cross':'happy';$('#coach p').textContent=taps%4===0?'别戳啦，天线要歪了！星图中央的黑洞藏着第八舱。':tip;$('#lead').textContent=cta+'　↗';$('#lead').onclick=()=>{coach.hidden=true;if(view==='reel')choose('film');go(to)};if(view==='home'&&taps%4===1&&previous){
+   let resume=false;try{resume=Number(localStorage.getItem('nova-time:'+previous.video))>=3}catch{}
+   $('#coach p').textContent='上次放映：《'+previous.title+'》';$('#lead').textContent=resume?'接着看　▶':'再看一次　▶';
+   $('#lead').onclick=()=>{coach.hidden=true;play(films,films.indexOf(previous))};
+  }else if(taps%4===2&&hiddenRoom){
+   $('#coach p').textContent='还记得那片日出吗？回声琴在等你。';$('#lead').textContent='回到第八舱　↗';$('#lead').onclick=()=>{coach.hidden=true;go('limen')};
+  }
+  placeCoach();sound.cue('robot',taps-1)};
  $('#dismiss').onclick=()=>coach.hidden=true;
  let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');sound.cue('hidden')}});
  // 连续空闲触发慢速镜头；活动时立即恢复。

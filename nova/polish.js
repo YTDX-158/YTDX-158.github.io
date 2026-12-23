@@ -49,23 +49,38 @@
 (()=>{
  const chain=$('#chain'),restart=$('#restartFilm'),next=$('#upNext'),buffer=$('#buffer');
  let film=null,advance=false,left=0,continuous=false,saved=0,delay,timer,mark=0;
+ const feature=$('#showcase'),doubleBill=films.filter(f=>studies.some(s=>s[0]===f.detail));
+ const finish=$('#afterFilm'),behind=$('#behind');let restoreChain=null;
+ feature.hidden=doubleBill.length<2;
+ feature.onclick=()=>{
+  restoreChain=continuous;play(doubleBill,0);if(!continuous)chain.click();
+ };
+ $('#backRoom').onclick=()=>player.close();
+ behind.onclick=()=>{
+  const target=film;player.returnTarget=null;player.close();go('lab');$('[data-lab=film]').click();
+  $$('#cases button').find(b=>b.textContent===target.title)?.click();$('#cases [aria-pressed=true]')?.focus({preventScroll:true});
+ };
+ $('#retryFilm').onclick=()=>{if(player.open&&film){$('#error').hidden=true;try{saved=Number(localStorage.getItem(key(film)))||0}catch{}video.load();video.play().catch(()=>{if(video.error)$('#error').hidden=false})}};
  const key=f=>'nova-time:'+f.video;
  function remember(){
   if(!film||video.readyState<1||video.seeking||!Number.isFinite(video.duration))return;
   const t=video.currentTime;
   try{if(video.ended||video.duration-t<5||t<3)localStorage.removeItem(key(film));else localStorage.setItem(key(film),Math.floor(t))}catch{}
  }
- function clear(){clearTimeout(delay);clearTimeout(timer);restart.hidden=next.hidden=buffer.hidden=true;player.classList.remove('quiet')}
+ function clear(){clearTimeout(delay);clearTimeout(timer);finish.hidden=restart.hidden=next.hidden=buffer.hidden=true;player.classList.remove('quiet')}
  function wait(){clearTimeout(delay);delay=setTimeout(()=>{if(player.open&&!video.paused&&video.readyState<3&&!video.error)buffer.hidden=false},520)}
  function ready(){clearTimeout(delay);buffer.hidden=true}
  function lights(){player.classList.remove('quiet');clearTimeout(timer);
   if(motion&&!video.paused&&player.classList.contains('auditorium'))timer=setTimeout(()=>{if(!video.paused&&!video.ended)player.classList.add('quiet')},2400)
  }
  for(const name of ['pointermove','pointerdown','keydown','focusin','click'])player.addEventListener(name,lights);
- chain.onclick=()=>{continuous=!continuous;left=queue.length-1;chain.setAttribute('aria-pressed',continuous);chain.textContent=continuous?'连播中':'连播'};
+ chain.onclick=()=>{continuous=!continuous;left=queue.length-1-(queue===doubleBill?current:0);chain.setAttribute('aria-pressed',continuous);chain.textContent=continuous?'连播中':'连播'};
  addEventListener('before-show',()=>{remember();clear()});
  addEventListener('filmchange',e=>{
-  film=e.detail;if(!advance)left=queue.length-1;advance=false;mark=0;chain.disabled=queue.length<2;
+  film=e.detail;if(!advance)left=queue.length-1;advance=false;mark=0;
+  if(queue===doubleBill)left=queue.length-current-1;
+  $('.screenbar .signal').textContent=queue===doubleBill?'代表作　'+pad(current+1)+' / '+pad(queue.length):'▶　NOW PLAYING';
+  chain.disabled=queue.length<2;
   try{saved=Number(localStorage.getItem(key(film)))||0}catch{saved=0}
   wait();
  });
@@ -76,11 +91,14 @@
  restart.onclick=()=>{video.currentTime=0;restart.hidden=true;try{localStorage.removeItem(key(film))}catch{}video.play().catch(()=>{})};
  video.addEventListener('timeupdate',()=>{if(Math.abs(video.currentTime-mark)>2){remember();mark=video.currentTime}if(video.currentTime>saved+5)restart.hidden=true});
  for(const ev of ['waiting','stalled'])video.addEventListener(ev,wait);
- for(const ev of ['playing','pause','error','ended'])video.addEventListener(ev,()=>{ready();lights();if(ev==='playing')next.hidden=true});
+ for(const ev of ['playing','pause','error','ended'])video.addEventListener(ev,()=>{ready();lights();if(ev==='playing')finish.hidden=next.hidden=true});
  video.addEventListener('ended',()=>{
-  remember();if(!player.open||queue.length<2)return;
+  remember();if(!player.open||!film||!queue.length)return;
   if(continuous&&left>0&&!document.hidden){left--;advance=true;play(queue,current+1);return}
-  next.textContent='下一部　▶　'+queue[(current+1)%queue.length].title;next.hidden=false;
+  finish.hidden=false;behind.hidden=!doubleBill.includes(film);
+  const last=queue===doubleBill&&current===queue.length-1;
+  finish.querySelector('b').textContent=last?'代表作连映结束':film.credit||'放映结束';
+  next.hidden=last||queue.length<2;next.textContent='下一部　▶　'+queue[(current+1)%queue.length].title;
  });
  next.onclick=()=>play(queue,current+1);
  video.addEventListener('pause',remember);addEventListener('pagehide',remember);document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()});
@@ -97,7 +115,9 @@
  video.addEventListener('touchcancel',()=>swipe=null);
  // 原生 close 也能走同一条清理路径；回到原来的星点或片卡。
  player.addEventListener('close',()=>{
-  if(player.open)return;const last=film;remember();clear();film=null;swipe=null;
+  if(player.open)return;const last=film;remember();clear();film=null;
+  if(restoreChain!==null){continuous=restoreChain;restoreChain=null;chain.setAttribute('aria-pressed',continuous);chain.textContent=continuous?'连播中':'连播'}
+  swipe=null;
   const target=player.returnTarget;player.returnTarget=null;
   if(target?.isConnected&&target.offsetWidth){
    if(motion&&last&&player.entryFilm===last&&body.dataset.quality!=='0'){
@@ -117,7 +137,7 @@
  };
  const path=$('.pathsInfo'),caption=make('p','stepDetail');caption.setAttribute('aria-live','polite');path.after(caption);
  function show(){const f=films.find(f=>f.title===$('#cases [aria-pressed=true]')?.textContent);if(!f)return;
-  path.replaceChildren();const items=steps[f.detail]||[];
+  let credit=$('#myCredit');if(!credit){credit=make('b','myCredit');credit.id='myCredit';path.before(credit)}credit.textContent='我的分工　/　'+f.credit;path.replaceChildren();const items=steps[f.detail]||[];
   items.forEach(([name,text],i)=>{let b=make('button','',pad(i+1)+'　'+name);path.append(b);
    b.onclick=()=>{for(const el of path.querySelectorAll('button'))el.setAttribute('aria-pressed',el===b);caption.textContent=text;if(motion)caption.animate([{opacity:.2,transform:'translateX(9px)'},{opacity:1,transform:'none'}],{duration:290})};
   });

@@ -1,0 +1,38 @@
+/* 焦点只影响远景；字幕、导航、作品与模型始终保持清晰。 */
+body:not(.still) .world{transition:filter .56s ease-out,scale .8s cubic-bezier(.19,.72,.33,1)}
+body.tracking:not([data-quality='0']) .world{filter:blur(2.4px) brightness(.78);scale:1.032}
+body.tracking #skiff{width:35vmin;height:24vmin}
+body.tracking:not([data-quality='0']) #orbit{animation:thrustEase 1s ease-out}
+@keyframes thrustEase{45%{translate:-3px 1px}54%{translate:2px -1px}68%{translate:-1px 0}}
+#limen.resonating:after{content:'';pointer-events:none;position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at var(--noteX) 41%,#ffba536e,transparent 51%);mix-blend-mode:screen;opacity:0;animation:resonate .84s ease-out}
+@keyframes resonate{10%{opacity:1}100%{opacity:0}}
+#showcase,#zoom #survey{font:600 13px/1.2 system-ui;color:#a4faff;letter-spacing:.05em}
+#showcase{padding:6px 11px;border-inline:1px solid #9fe9fc66;background:linear-gradient(95deg,#58e4ff17,#58e4ff03)}
+#showcase:hover,#zoom #survey:hover{background:#a4faff;color:#061326}
+#zoom #survey{padding-inline:12px;border-right:1px solid var(--edge)}
+body:not(.has3d) #survey,.surveying :is(#paths,#stars,#core,#zoom button:not(#survey)),body:not(.surveying) .surveyLabel{display:none}
+.surveyLabel{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);font-size:13px;color:#cdfaff;letter-spacing:.2em;white-space:nowrap;pointer-events:none}
+.surveying #sky:after{content:'';position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);width:min(52vh,58%);aspect-ratio:1;border:1px dashed #92e3ff59;border-radius:50%;pointer-events:none;box-shadow:0 0 75px #2faaff28,inset 0 0 68px #2faaff38}
+.surveying #lens{opacity:.18}
+#afterFilm{position:absolute;z-index:4;inset:0 0 44px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;align-content:center;gap:8px;background:linear-gradient(#04091396,#040b19f0);padding:6px;text-align:center;overflow:auto}
+#afterFilm b{flex-basis:100%;color:#d6faff;font-size:15px;letter-spacing:.08em;margin-bottom:5px}
+#afterFilm button,#retryFilm{position:static;transform:none;background:#0c1e32ec;color:#e0faff;border:1px solid #8ddfff91;padding:10px 14px;font-size:13px;max-width:94%;text-wrap:balance}
+#afterFilm #upNext,#retryFilm{background:var(--ice);color:#041127}
+#afterFilm button:hover{border-color:white;box-shadow:0 0 17px #61eeff4d}
+#myCredit{display:block;color:var(--ice);font-size:14px;letter-spacing:.06em;margin:12px 0}
+#coach{width:min(285px,calc(100vw - 28px));padding:14px 17px}
+#coach p{line-height:1.55;margin:9px 0}
+#lead{min-height:32px}
+@media(max-width:800px),(orientation:portrait),(max-height:550px){
+ #coach{width:min(236px,calc(100vw - 32px));padding:9px 12px}
+ #coach p{font-size:12px;margin:4px 0 2px;line-height:1.48;text-wrap:pretty}
+ #coach b{font-size:11px}#dismiss{height:32px;margin:-5px -6px 0 0}#lead{font-size:13px}
+ #zoom #survey{font-size:12px;padding-inline:8px}
+ #showcase{font-size:12px;letter-spacing:0;padding:6px}
+ .docktitle{gap:6px}.docktitle button,.docktitle h2{white-space:nowrap}
+ #afterFilm{gap:6px;padding:4px}#afterFilm b{font-size:12px;margin:0}#afterFilm button{font-size:12px;padding:8px}
+}
+@media(max-width:365px){.docktitle b{display:none}#showcase{padding-inline:4px}.docktitle h2,.docktitle button{font-size:12px}}
+@media(orientation:landscape) and (max-height:550px){#home .dock,#home .docktitle{display:contents}#home .docktitle>:not(#showcase),#home #quick{display:none}
+ #showcase{position:absolute;bottom:4%;left:var(--gutter);padding:7px 12px}#zoom{top:auto;bottom:2%;left:3%}#zoom button{height:30px}#coach{width:215px}.surveyLabel{bottom:1%}}
+@media(orientation:portrait){.surveying #sky:after{width:min(40vh,76%)}.surveyLabel{bottom:3%}}
