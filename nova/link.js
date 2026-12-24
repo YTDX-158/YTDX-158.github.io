@@ -23,7 +23,7 @@ window.itinerary=(()=>{
    const at=group.findIndex(f=>f.video===s.selected);if(at>=0)idx=at;
    if(view==='reel')rotate(0);
    if(view==='atlas'){
-    stopDrift();angle=s.angle;tilt=s.tilt;magnify=s.magnify;panX=s.panX||0;panY=s.panY||0;restSky();
+    stopDrift();angle=s.angle;tilt=s.tilt;magnify=s.magnify;panX=s.panX||0;panY=s.panY||0;orbitTime=0;
     $('#resetSky').textContent=Math.round(magnify*100)+'%';starSize();selectStar(idx);
    }
   }

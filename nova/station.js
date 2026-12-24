@@ -86,7 +86,7 @@
   if(pinch&&fingers.size===2){const p=touchPose();zoomAt(magnify*p.d/pinch.d,pinch.x,pinch.y,p.x-pinch.x,p.y-pinch.y);pinch=p}
  },true);
  for(const ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{fingers.delete(e.pointerId);pinch=fingers.size===2?touchPose():null});
- addEventListener('room',()=>{fingers.clear();pinch=null});
+ for(const ev of ['room','blur','motionchange','before-show'])addEventListener(ev,()=>{fingers.clear();pinch=null});
  $('#more').onclick=()=>zoomAt(magnify+.12);$('#less').onclick=()=>zoomAt(magnify-.12);$('#resetSky').onclick=resetView;
  sky.addEventListener('wheel',e=>{
   if(e.ctrlKey||nearView())return;e.preventDefault();const r=sky.getBoundingClientRect();
@@ -104,12 +104,12 @@
   if(!motion){go('limen');return}
   sound.cue('gravity');flight.warp(1.6);const start=angle;
   const fall={v:0};
-  collapse=gsap.timeline({onComplete(){if(view==='atlas'){angle=start;go('limen')}}})
+  falling=true;collapse=gsap.timeline({onComplete(){if(view==='atlas'){angle=start;go('limen')}}})
    .to(fall,{v:1,duration:.91,ease:'power2.in',onUpdate(){angle=start+fall.v*3;optics.gravity=fall.v;plot()}})
    .to('#sky',{scale:.04,opacity:.08,duration:.84,ease:'power3.in'},0)
    .to('#models',{opacity:0,duration:.4},0);
  };
- addEventListener('room',()=>{if(collapse){collapse.kill();collapse=null;optics.gravity=0;gsap.set('#sky,#models',{clearProps:'transform,opacity'})}});
+ addEventListener('room',()=>{if(collapse){collapse.kill();collapse=null;falling=false;optics.gravity=0;gsap.set('#sky,#models',{clearProps:'transform,opacity'})}});
  let birth=new Set();try{const ids=JSON.parse(localStorage.getItem('nova-catalog'));if(ids)for(const f of films)if(!ids.includes(f.video))birth.add(f.video)}catch{}
  function recordStars(){for(const p of points){if(p.film&&birth.delete(p.film.video))p.el.classList.add('born')}
   try{if(!birth.size)localStorage.setItem('nova-catalog',JSON.stringify(films.map(f=>f.video)))}catch{}}

@@ -11,7 +11,7 @@
  }
  function survey(on){
   if(on===body.classList.contains('surveying'))return;
-  stopDrift();dragSky=null;hold=false;restSky();
+  clearSkyInput();
   if(on){guideText=skyGuide.textContent;savedAngle=angle;sky.surveyOrigin=angle;savedTilt=tilt;$('.hoverFilm').hidden=true}
   else{skyGuide.textContent=guideText;angle=savedAngle;tilt=savedTilt}
   button.textContent=on?'← 返回星图':'近观星球';button.setAttribute('aria-pressed',on);
