@@ -164,9 +164,15 @@ function createSoundstage(){
   room=to;endFlow();delete last.slide;fade(v=>['ship','ui','robot','event'].includes(v.tag));fade(v=>v.layer==='bed'||v.tag==='pad'||v.tag==='phrase',.78);
   nextAir=ctx.currentTime;nextBar=nextAir+.12;nextCall=nextAir+random(18,34);bar=0;pulse();
  }
- let groupTag='';
+ let groupTag='',quietLanding=false;
  function cue(key,x=0,p=0){
   if(!active||document.hidden||player.open)return;
+  // 穿越声与到达声成对限频，视觉可单独重播。
+  if(key==='jump'&&x===0){
+   quietLanding=!allow('departure',12000);
+   if(quietLanding)return;
+  }
+  if(key==='land'&&quietLanding){quietLanding=false;return}
   if(key==='hover'&&mode!=='immersive')return;
   if(key==='room'&&!allow('navigation',920))return;
   const now=performance.now(),major=['room','jump','land','gravity'].includes(key);
@@ -269,10 +275,16 @@ function createSoundstage(){
  }
  for(const name of ['pointerup','pointercancel'])addEventListener(name,()=>{if(stream?.kind==='drag')endFlow()});
  // 独立的过境声部。中途开声从当前画面续接，未来的声音也纳入退出淡出。
+ let scoredVoyage=null;
  function voyagerScore(){
   if(!active||optics.voyage===null)return;
   const age=(performance.now()-optics.voyage)/1000,now=ctx.currentTime;
   if(age>=21.8||mode==='focus'||(body.dataset.ambientPass&&mode!=='immersive'))return;
+  // 同一航次中途开声仍可续接，反复手动取消再召唤不重复起音。
+  if(scoredVoyage!==optics.voyage){
+   if(!allow('flyby',12000))return;
+   scoredVoyage=optics.voyage;
+  }
   priority(500);mix(.24);fade(v=>v.tag==='route'||v.tag==='jump',.09);
   fade(v=>v.tag==='ship',.25);
   function spot(at,name,v,speed,pan,end=pan,len=3,up=.012,down=.23){

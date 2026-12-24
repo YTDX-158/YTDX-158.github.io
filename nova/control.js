@@ -71,7 +71,7 @@ function go(to,initial=false){
  if(inTransit&&!initial)return;
  if(!initial)window.itinerary?.leave();
  primeRoom(to);
- if(!initial&&view==='home'&&motion&&['reel','atlas'].includes(to)&&shouldTravel(to)){depart(to);return}
+ if(!initial&&view==='home'&&motion&&['reel','atlas'].includes(to)&&canDepart()){depart(to);return}
  const origin=view;if(motion&&!initial)window.dispatchEvent(new CustomEvent('departRoom',{detail:{origin,to}}));view=to;body.dataset.view=to;for(const page of $$('.screen'))page.hidden=page.id!==to;
  for(const b of $$('nav button')){if(b.dataset.go===to)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  optics.wake();if(to==='reel'||to==='index'||to==='atlas'){if(to!=='index')$('#query').value='';arrange()}
@@ -115,9 +115,14 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||player.open)re
  }
  if(view==='reel'){if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();rotate(e.key==='ArrowRight'?1:-1);$('.panel.current').focus({preventScroll:true})}else if(e.key==='Enter'&&(e.target===body||e.target.matches('nav [aria-current]'))){e.preventDefault();play(group,idx)}}});
 // 飞行期间只开放跳过，抵达或跳过都复用同一套场景状态。
-let inTransit='',journey,noticeTimer;
+let inTransit='',journey,noticeTimer,lastDeparture=-Infinity;
+// 两条首页路线共享冷却，其他舱室的初访动画仍由 shouldTravel 判断。
+function canDepart(){
+ const now=performance.now();
+ return body.dataset.quality!=='0'&&now-lastChange>=800&&now-lastDeparture>=6000;
+}
 function depart(to){
- if(inTransit)return;inTransit=to;dispatchEvent(new Event('leaveHome'));body.classList.add('outbound');$('#transit').hidden=false;
+ if(inTransit)return;lastDeparture=performance.now();inTransit=to;dispatchEvent(new Event('leaveHome'));body.classList.add('outbound');$('#transit').hidden=false;
  $('#course').textContent=to==='atlas'?'02   /   STELLAR ATLAS':'01   /   ORBITAL CINEMA';
  for(const el of $$('main,header'))el.inert=true;
  $('#skip').focus({preventScroll:true});sound.cue('jump');flight.warp(1.55);

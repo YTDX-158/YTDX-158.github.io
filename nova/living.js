@@ -24,7 +24,21 @@
  skyTime();setInterval(skyTime,30000);
  // 一次只接收一个信号；切舱、切后台和主动停止都废弃在途的异步召唤。
  const call=$('#voyager'),caption=call.querySelector('span');
- let serial=0,pending=false,autoSeen=false;
+ let serial=0,pending=false,passTimer,nextPass=0;
+ // 母舰有独立的航次时钟，普通天象不会重置它。后台和离舱不补播。
+ function eligible(){return innerWidth>780&&!navigator.connection?.saveData&&body.dataset.quality!=='0'}
+ function occupied(){return !menu.hidden||!$('#coach').hidden||sound.occupied?.()||performance.now()<activeUntil||body.classList.contains('tracking')||!!hand}
+ function planPass(retry=false){
+  clearTimeout(passTimer);
+  if(!home()||!motion||!eligible()||pending)return;
+  const wait=nextPass?Math.max(6000,nextPass-performance.now()):8000+Math.random()*4000;
+  passTimer=setTimeout(()=>{
+   if(!home()||!motion||!eligible()||pending)return;
+   if(occupied()||body.dataset.phenomenon){planPass(true);return}
+   summon(false);
+  },retry?2000:wait);
+ }
+ function nextFlight(){nextPass=performance.now()+90000+Math.random()*60000;planPass()}
  function clearEvent(){
   ++serial;pending=false;caption.textContent='召唤远航者号';
   clearTimeout(eventEnd);lightEvent?.kill();optics.burst=0;delete body.dataset.phenomenon;delete body.dataset.ambientPass;
@@ -34,14 +48,15 @@
  async function summon(manual){
   if(!home())return;
   if(!motion){if(manual)announce('动效已暂停　/　请先开启动效');return}
-  clearEvent();const ticket=serial;pending=true;caption.textContent='取消召唤';
+  clearTimeout(passTimer);clearEvent();const ticket=serial;pending=true;caption.textContent='取消召唤';
   if(manual)announce('正在接通　/　YTDX–01');
   try{await optics.prepare()}catch{
-   if(ticket===serial){clearEvent();if(manual)announce('未能接通远航者号　/　稍后再试')}
+   if(ticket===serial){clearEvent();nextFlight();if(manual)announce('未能接通远航者号　/　稍后再试')}
    return;
   }
-  if(ticket!==serial||!home()||!motion)return;
-  pending=false;caption.textContent='结束过境';autoSeen=true;
+  if(ticket!==serial)return;
+  if(!home()||!motion||(!manual&&(!eligible()||occupied()))){clearEvent();planPass(true);return}
+  pending=false;caption.textContent='结束过境';nextFlight();
   clearTimeout(snooze);if(bot.dataset.mood==='sleep')calm();
   body.dataset.phenomenon='fleet';if(!manual)body.dataset.ambientPass='yes';optics.voyage=performance.now();
   dispatchEvent(new Event('voyager'));if(manual)announce('远航者号　/　正在通过本站');
@@ -49,18 +64,16 @@
  }
  call.onclick=()=>{
   showMenu(false);phase.focus({preventScroll:true});
-  if(pending||optics.voyage!==null){autoSeen=true;clearEvent();announce('通讯结束　/　恢复巡航')}
+  if(pending||optics.voyage!==null){clearEvent();nextFlight();announce('通讯结束　/　恢复巡航')}
   else summon(true);
   schedule();
  };
  function trigger(manual=false){
   if(!home()||(!manual&&!motion))return;
-  if(!manual){
-   if(pending||optics.voyage!==null||sound.occupied?.()||performance.now()<activeUntil||body.classList.contains('tracking'))return;
-   // 页面停留期间最多一次自动过境；省流、低画质和窄屏仅允许手动召唤。
-   if(!autoSeen&&innerWidth>780&&!navigator.connection?.saveData&&body.dataset.quality!=='0'&&Math.random()<.24){summon(false);return}
-  }
-  clearEvent();let n;
+  if(!manual&&(pending||optics.voyage!==null||occupied()))return;
+  const cancelled=manual&&pending;
+  clearEvent();if(cancelled)nextFlight();
+  let n;
   n=manual?(Math.random()<.09?3:Math.floor(Math.random()*3)):Math.floor(Math.random()*2);
   if(n===lastEvent)n=(n+1)%(manual?3:2);
   lastEvent=n;
@@ -79,8 +92,14 @@
   if(!home()||!motion)return;
   eventTimer=setTimeout(()=>{if(menu.hidden&&$('#coach').hidden)trigger();schedule()},48000+Math.random()*36000);
  }
- addEventListener('leaveHome',clearEvent);
- $('#lens').addEventListener('webglcontextlost',clearEvent);
+ function stopEvents(){clearTimeout(eventTimer);clearTimeout(passTimer);clearEvent()}
+ addEventListener('leaveHome',stopEvents);
+ $('#lens').addEventListener('webglcontextlost',stopEvents);
+ $('#lens').addEventListener('webglcontextrestored',()=>{schedule();planPass()});
+ let canAuto=eligible();
+ function checkAuto(){if(canAuto!==eligible()){canAuto=eligible();planPass()}}
+ addEventListener('resize',checkAuto);addEventListener('resolution',checkAuto);
+ navigator.connection?.addEventListener?.('change',checkAuto);planPass();
  $('#eventNow').onclick=()=>{showMenu(false);trigger(true);schedule()};schedule();
  function direct(){if(location.hash==='#voyager'&&home())summon(true)}
  addEventListener('hashchange',direct);
@@ -180,11 +199,11 @@
  function screen(on){cinema=on;player.classList.toggle('auditorium',on);theater.setAttribute('aria-pressed',on);theater.textContent=on?'普通模式':'影院模式';player.scrollTop=0}
  theater.onclick=()=>screen(!cinema);
  for(const ev of ['playing','pause','ended','emptied'])video.addEventListener(ev,()=>player.classList.toggle('dim',!video.paused&&!video.ended));
- function cleanup(){clearEvent();showMenu(false);halt();release();calm();rest();schedule()}
+ function cleanup(){stopEvents();showMenu(false);halt();release();calm();rest();schedule();planPass()}
  addEventListener('room',cleanup);addEventListener('motionchange',()=>{wipe();cleanup()});
  document.addEventListener('visibilitychange',()=>{wipe();cleanup()});
- player.addEventListener('close',()=>{rest();schedule()});
- addEventListener('before-show',()=>{clearEvent();clearTimeout(snooze);clearTimeout(eventTimer);showMenu(false);wipe();halt()});
+ player.addEventListener('close',()=>{rest();schedule();planPass()});
+ addEventListener('before-show',()=>{stopEvents();clearTimeout(snooze);showMenu(false);wipe();halt()});
  // 只使用航站声音台的实际频谱，完全不读取正片图像或音轨。
  let energy=0,meterTimer;
  function meter(){
