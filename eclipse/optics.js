@@ -5,11 +5,32 @@ const optics=(()=>{
  let mx=-5,my=-5,gravity=0,energy=0,solar=3,burst=0;
  let frame=0,phase=0,prev=0,turn=0,pitch=0,tx=0,ty=0,lock=0,amount=0,light=0,render,texture,box,center,petite,ready=false,frozen=false;
  const vert=`attribute vec2 p;varying vec2 uv;void main(){uv=vec2(.5+.5*p.x,.5-.5*p.y);gl_Position=vec4(p,0.,1.);}`;
- const frag=`precision highp float;
- varying vec2 uv;uniform sampler2D sky;uniform vec4 rect;uniform vec2 visor,aim,ratio;uniform float t,focus,travel,flash,mode,gravity,energy,solar,burst;
- const vec3 ice=vec3(.16,.8,1.0),pink=vec3(.87,.26,1.0);
- uniform vec2 orbitView;uniform sampler2D hull,rotor;uniform float spinReady;
- uniform vec4 passage; // center.xy, full width, seconds; zero width disables the pass
+ // 环面局部坐标以原画高度为单位，Z 朝向镜头。投影、反投影和面罩反光共用此相机。
+ const orbitPlane=`
+ uniform vec4 rig; // 轴心 XY、轨道半径、投影后的短轴比例
+ uniform float bank;
+ mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+ const float invF=.59;
+ float slope(){return sqrt(1.-rig.w*rig.w);}
+ vec3 site(float a,float r){return vec3(rot(bank)*vec2(r*cos(a),r*sin(a)*rig.w),r*sin(a)*slope());}
+ vec2 imageOf(vec3 p){return rig.xy+p.xy/(1.-p.z*invF);}
+ vec2 onPlane(vec2 p){vec2 d=rot(-bank)*(p-rig.xy);d.y/=rig.w;return d/max(.28,1.+d.y*slope()*invF);}
+ `;
+ const silhouette=`
+ uniform vec2 visor,aim,ratio;
+ uniform float t,focus,travel;
+ vec2 headUV(vec2 q){
+  float push=smoothstep(0.,.56,travel);
+  vec2 v=(q-visor)*vec2(ratio.x,1.);
+  float head=1.-smoothstep(.21,.40,length(v-vec2(.088,.032)));
+  vec2 drift=vec2(.007*sin(t*.91),.013*sin(t*1.23));
+  float breath=sin(t*1.43)+.19*sin(t*2.86);
+  float torso=smoothstep(.48,.77,q.y)*smoothstep(.18,.65,q.x);
+  float yaw=(.027*aim.x+.014*sin(t*.49)+.016*focus)*head*(1.-push);
+  vec2 axisHead=q-visor-vec2(.05,.17);
+  q-=vec2(-axisHead.y,axisHead.x)*yaw;
+  return q-(head*(drift*.65+aim*vec2(.019,.014))+vec2(.002*breath,-.0075*breath)*(torso+head*.54)+.004*aim)*(1.-push);
+ }
  float helmet(vec2 q){
   // Both crops share a contour in the 16:9 source space, after head motion.
   if(ratio.x<1.5)q.x=.32+.68*q.x;
@@ -21,6 +42,14 @@ const optics=(()=>{
   float rim=min(min(q.x-edge,right-q.x),y-.116);
   return smoothstep(-.006,.004,max(rim,min(q.x-.84,y-.39)));
  }
+`;
+ const frag=`precision highp float;
+ ${orbitPlane}
+ ${silhouette}
+ varying vec2 uv;uniform sampler2D sky;uniform vec4 rect;uniform float flash,mode,gravity,energy,solar,burst;
+ const vec3 ice=vec3(.16,.8,1.0),pink=vec3(.87,.26,1.0);
+ uniform vec2 orbitView;uniform sampler2D hull,rotor;uniform float spinReady;
+ uniform vec4 passage; // center.xy, full width, seconds; zero width disables the pass
  float jet(vec2 p,vec2 port,float w){
   vec2 v=p-port;v.y=v.y*.333+v.x*.117;
   float aft=max(0.,-v.x);
@@ -64,18 +93,31 @@ const optics=(()=>{
   float d=length(p);
   p=mat2(.9741205,.22603,-.22603,.9741205)*p;
   p.y/=cos(orbitView.x);p/=max(.55,1.+p.y*.1675*sin(orbitView.x));
-  float r=length(p),a=atan(p.y,p.x)-orbitView.y;
-  float spiral=sin(a*2.+3.6*log(r+.018)+t*.22);
-  float dust=noise(vec2(spiral*3.+t*.1,r*48.))+noise(vec2(spiral*6.,r*137.-t*.27))*.43;
-  vec3 c=mix(ice,pink,.5+.5*sin(a+.4+t*.2));
+  float r=length(p),a=atan(p.y,p.x)-orbitView.y*2.45;
+  // 屏幕向下为正。花纹、色带跟随星图转角，亮度只做微弱呼吸。
+  float spiral=sin(a*2.+3.6*log(r+.018));
+  float dust=noise(vec2(spiral*3.,r*48.))+noise(vec2(spiral*6.,r*137.))*.43;
+  dust*=1.+.035*sin(t*1.4);
+  vec3 c=mix(ice,pink,.5+.5*sin(a+.4));
   float halo=.003/(.004+abs(d-.088))+.12*exp(-d*6.);
   float belt=(.009/(.007+abs(r-.134))+.023/(r+.04))*dust;
   float mask=smoothstep(.077,.092,d);
-  return c*(halo+belt*2.4)*mask+vec3(.55,.88,1.)*(.0019/(.0018+abs(d-.088))+.002/(.002+abs(r-.134))*mask)+vec3(.09,.18,.34)*(1.-smoothstep(.015,.085,d));
+  // 两道疏淡的星云臂，和中远景粒子保持同相，不使用独立时间轴。
+  vec3 mist=vec3(0.);
+  if(r<1.55){
+   vec2 skyP=rot(-.105*orbitView.y)*p;
+   float curl=sin(2.*atan(skyP.y,skyP.x)+3.85*log(r+.04));
+   float fog=pow(.5+.5*curl,3.)*(.35+.65*noise(skyP*8.));
+   mist=mix(vec3(.05,.36,.64),vec3(.31,.12,.57),.5+.5*skyP.x)*fog*.23*smoothstep(.14,.37,r)*(1.-smoothstep(.56,1.5,r));
+  }
+  // 将快速旋臂限定在内盘，避免它的余光盖过外侧慢速星云。
+  float inner=1.-smoothstep(.18,.34,r);
+  vec3 glow=mix(vec3(.4,.64,1.),c,inner);
+  return mist+glow*(halo+belt*2.4*inner)*mask+vec3(.55,.88,1.)*(.0019/(.0018+abs(d-.088))+.002/(.002+abs(r-.134))*mask)+vec3(.09,.18,.34)*(1.-smoothstep(.015,.085,d));
  }
  void main(){
   if(mode>0.5){vec2 local=(uv-rect.xy)/rect.zw-.5;float d=length(local);
-   float spin=(.008+.14*gravity)/(.016+d*d);
+   float spin=(.008+.14*gravity)/(.016+d*d)-orbitView.y*.14;
    vec2 bend=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*local;
    vec2 ray=bend*(1.-.0057/(d*d+.002));
    vec3 stars=texture2D(sky,clamp(vec2(.18,.28)+ray*.59,0.,1.)).rgb;
@@ -84,17 +126,9 @@ const optics=(()=>{
    gl_FragColor=vec4((ring+1.3*lensGlow)*(1.+energy*.31+gravity),1.);return;}
   float push=smoothstep(0.,.56,travel);vec2 q=(uv-rect.xy)/rect.zw;
   q=mix(q,visor+(uv-.5)*.09*vec2(1.,ratio.y),push);
-  vec2 v=(q-visor)*vec2(ratio.x,1.);
-  float head=1.-smoothstep(.21,.40,length(v-vec2(.088,.032)));
+  q=headUV(q);
   vec2 drift=vec2(.007*sin(t*.91),.013*sin(t*1.23));
-  // 呼吸以胸口为轴；面罩在原画上做小幅转头和俯仰，保持外轮廓稳定。
-  float breath=sin(t*1.43)+.19*sin(t*2.86);
-  float torso=smoothstep(.48,.77,q.y)*smoothstep(.18,.65,q.x);
-  float yaw=(.027*aim.x+.014*sin(t*.49)+.016*focus)*head*(1.-push);
-  vec2 axisHead=q-visor-vec2(.05,.17);
-  q-=vec2(-axisHead.y,axisHead.x)*yaw;
-  q-=(head*(drift*.65+aim*vec2(.019,.014))+vec2(.002*breath,-.0075*breath)*(torso+head*.54)+.004*aim)*(1.-push);
-  v=(q-visor)*vec2(ratio.x,1.);
+  vec2 v=(q-visor)*vec2(ratio.x,1.);
   vec2 lens=mat2(.9,.43,-.43,.9)*v/vec2(.187,.109);
   float mask=1.-smoothstep(.73,1.05,length(lens));
   q-=mask*(aim*.012+drift*.56+vec2(.003*sin(32.*v.y+t),0.));
@@ -105,7 +139,8 @@ const optics=(()=>{
   // The three core highlights follow the exact angular phase of their satellites.
   for(int j=0;j<3;j++){
    float a=2.83+float(j)*2.094395+.134*t;
-   vec2 spot=vec2(.68*cos(a),.5*sin(a));vec2 d=lens-spot;
+   vec3 crystal=site(a,rig.z);
+   vec2 spot=rot(.446)*(imageOf(crystal)-rig.xy)*vec2(1.61,2.68);vec2 d=lens-spot;
    col+=mask*mix(ice,pink,.5+.5*sin(a*3.))*(.15*exp(-18.*dot(d,d))+.34*exp(-47.*length(d)))*smoothstep(-.12,.44,sin(a));
   }
   col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56);
@@ -130,11 +165,20 @@ const optics=(()=>{
   float pulse=fract(t*.21+flash*.3);
   col+=ice*.085*exp(-abs(length(v)-pulse*.57)*180.)*(1.-pulse);
   col+=ice*mask*flash+.36*focus*mask*step(.85,fract(uv.y*212.));
-  vec2 axis=mat2(.913,.408,-.408,.913)*(((uv-rect.xy)/rect.zw-visor)*vec2(ratio.x,1.)-vec2(.085,.024));
-  vec2 belt=axis*vec2(1.,1./.385);float radius=length(belt),ang=atan(belt.y,belt.x);
-  float shine=pow(.5+.5*cos(ang*3.-t*1.5),4.);
-  float arc=abs(radius-.414);float back=axis.y>0.?1.:smoothstep(.30,.365,length(axis));
-  col+=mix(ice,pink,.5+.5*sin(ang*4.+t*.3))*back*(1.-smoothstep(.02,.22,travel))*(.0018/(.0019+arc)*(.38+shine)+.38*exp(-abs(radius-.441)*530.)*step(.6,fract(ang*22.-t*.66)));
+  vec2 plane=onPlane(((uv-rect.xy)/rect.zw-visor)*vec2(ratio.x,1.));
+  float lane=length(plane)-rig.z;
+  if(abs(lane)<.062){
+   float a=atan(plane.y,plane.x)-t*.134;
+   float front=smoothstep(-.035,.035,plane.y);
+   float cover=mix(.79*(1.-helmet(q)),1.,front)*(1.-smoothstep(.02,.18,travel));
+   float glint=pow(.5+.5*cos(3.*(a-2.83)),6.);
+   float light=.81+.45*glint+.12*cos(11.*a+lane*39.);
+   vec3 dust=mix(ice,pink,.39+.32*sin(3.*a+.7)+lane*5.);
+   float ribbon=.19*exp(-abs(lane)*73.)+.86*exp(-abs(lane)*405.);
+   ribbon+=.36*exp(-abs(lane-.021)*430.)+.26*exp(-abs(lane+.015)*510.);
+   ribbon+=.27*exp(-abs(lane-.032)*530.)*smoothstep(.25,.65,sin(44.*a));
+   col+=dust*cover*light*ribbon;
+  }
   if(travel>.2){vec2 p=(uv-.5)*vec2(1./ratio.y,1.);col=mix(col,jump(p),smoothstep(.2,.56,travel));}
   gl_FragColor=vec4(col,1.);
  }`;
@@ -142,22 +186,25 @@ const optics=(()=>{
  function satellites(){
   const vert=`precision highp float;
    attribute vec3 point,normal;attribute vec4 unit;attribute float kind;
+   ${orbitPlane}
    uniform vec2 pivot,aspect,mouse;uniform float t;
    varying vec4 pigment;varying vec2 coord;varying float part;
-   mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+   varying vec3 clipInfo;
    void main(){
-    float seed=unit.x,a=seed+.134*t,z=sin(a),size=unit.y*(1.+.19*z),grade=unit.z;
-    float spread=.414+unit.w+.009*sin(t*1.3+seed);
-    vec2 pos=rot(-.42)*vec2(spread*cos(a),spread*.383*z);
-    float under=length((pos+vec2(.015,-.021))/vec2(.273,.241));
-    float show=(z<0.?smoothstep(.88,1.08,under):1.)*(.96+.04*z);
-    float hot=1.-smoothstep(.035,.148,length((mouse-pivot)/aspect-pos));
+    float seed=unit.x,a=seed+.134*t;
+    vec3 origin=site(a,rig.z+unit.w);
+    vec2 pos=imageOf(origin);
+    float hot=1.-smoothstep(.02,.106,length((mouse-pivot)/aspect-pos));
+    float show=.84+.16*sin(a);
+    float size=unit.y;
     float beat=sin(t*2.7+seed*7.)*.5+.5;
     vec3 n=normal,v=point;
     vec3 hue=mix(vec3(.12,.94,1.),vec3(.76,.31,1.),.5+.5*sin(seed*4.+.8));
     vec3 edge=mix(hue,vec3(.83,1.,1.),.62);
     coord=point.xy;part=kind;
-    if(kind<.5||kind>5.5){
+    if(kind>6.5){
+     pigment=vec4(mix(hue,vec3(.85,.96,1.),unit.z),.44+.51*beat);
+    }else if(kind<.5||kind>5.5){
      pigment=vec4(hue*(1.1+hot*.48),.85);v.xy*=2.1+.35*hot;
      if(kind>5.5){v.xy*=.37; pigment=vec4(mix(hue,vec3(1.),.6),.89);}
     }else{
@@ -177,28 +224,38 @@ const optics=(()=>{
      if(kind>1.5&&n.z<-.001)show=0.;
     }
     pigment.a*=show;
-    vec2 q=pivot+(pos+v.xy*size*(1.+.12*hot))*aspect;
+    vec2 uv=imageOf(origin+v*size*(1.+.065*hot));
+    clipInfo=vec3(uv,origin.z);
+    vec2 q=pivot+uv*aspect;
     gl_Position=vec4(q.x*2.-1.,1.-2.*q.y,0.,1.);
    }`;
-  const frag=`precision highp float;varying vec4 pigment;varying vec2 coord;varying float part;
-   void main(){float a=pigment.a;
-    if(part<.5||part>5.5){float r=length(coord);a*=min(1.,exp(-4.4*r)+(part>5.5?.55*exp(-53.*abs(coord.y)-3.*r):0.))*(1.-smoothstep(.75,1.,r));}
+  const frag=`precision highp float;
+   ${silhouette}
+   varying vec4 pigment;varying vec2 coord;varying float part;varying vec3 clipInfo;
+   void main(){float a=pigment.a*(1.-smoothstep(.02,.18,travel));
+    if(clipInfo.z<0.)a*=1.-helmet(headUV(visor+clipInfo.xy/vec2(ratio.x,1.)));
+    if(part>6.5)a*=1.-smoothstep(.1,1.,length(coord));
+    else if(part<.5||part>5.5){float r=length(coord);a*=min(1.,exp(-4.4*r)+(part>5.5?.55*exp(-53.*abs(coord.y)-3.*r):0.))*(1.-smoothstep(.75,1.,r));}
     gl_FragColor=vec4(pigment.rgb*a,a);
    }`;
   const pr=gl.createProgram();
   for(const [kind,src]of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){let s=gl.createShader(kind);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(pr,s)}
   gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
   const arr=[],tau=Math.PI*2;
-  for(let i=0;i<25;i++){
+  // 星尘和大小晶体使用同一个顶点着色器。先绘制尘粒，避免盖住晶体。
+  const rand=i=>(Math.sin(i*127.1+311.7)*43758.5453%1+1)%1;
+  for(let i=-640;i<25;i++){
    const major=i<3,minor=i>=9;
    const seed=major?2.83+i*tau/3:minor?i*2.4:2.83+(i-3+Math.floor((i-3)/2)+1)*tau/9;
-   const unit=[seed,major?.047:minor?.003+.006*(1+Math.cos(i*8))*.5:.019+.005*Math.sin(i*7),major?1:0,minor?.084*Math.sin(i*9):.018*Math.cos(i*3)];
+   const unit=i<0?[rand(i)*tau,.00083+.00128*rand(i-900),rand(i-1500),.041*(rand(i-2200)+rand(i-3000)-1)]
+    :[seed,major?.031:minor?.003+.004*rand(i):.015+.002*rand(i),major?1:0,major?0:minor?.032*Math.sin(i*9):.008*Math.cos(i*3)];
    function tri(a,b,c,part){
     const [x,y,z]=b.map((v,j)=>v-a[j]),[u,w,t]=c.map((v,j)=>v-a[j]);
     let n=[y*t-z*w,z*u-x*t,x*w-y*u];const h=Math.hypot(...n);if(!h)return;
     const sign=n.reduce((q,v,j)=>q+v*(a[j]+b[j]+c[j]),0)<0?-1:1;
     for(const p of [a,b,c])arr.push(...p,...n.map(v=>sign*v/h),...unit,part);
    }
+   if(i<0){tri([-1,-1,0],[1,-1,0],[1,1,0],7);tri([-1,-1,0],[-1,1,0],[1,1,0],7);continue}
    if(!minor){tri([-1,-1,0],[1,-1,0],[1,1,0],0);tri([-1,-1,0],[-1,1,0],[1,1,0],0)}
    const sides=major?6:minor?4:5;
    const point=(a,r,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
@@ -236,13 +293,15 @@ const optics=(()=>{
    tri([-1,-1,0],[1,-1,0],[1,1,0],6);tri([-1,-1,0],[-1,1,0],[1,1,0],6);
   }
   const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.STATIC_DRAW);
-  const attr=['point','normal','unit','kind'].map(k=>gl.getAttribLocation(pr,k)),loc=['pivot','aspect','t','mouse'].map(k=>gl.getUniformLocation(pr,k));
+  const attr=['point','normal','unit','kind'].map(k=>gl.getAttribLocation(pr,k)),loc=['pivot','aspect','t','mouse','visor','aim','ratio','focus','travel','rig','bank'].map(k=>gl.getUniformLocation(pr,k));
   const count=arr.length/11;arr.length=0;
   return ()=>{
    gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
    attr.forEach((id,i)=>{gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,[3,3,4,1][i],gl.FLOAT,false,44,[0,12,24,40][i])});
-   gl.uniform2f(loc[0],box[0]+center[0]*box[2]+.085*box[3]*innerHeight/innerWidth,box[1]+drop+(center[1]+.024)*box[3]);
+   gl.uniform2f(loc[0],box[0]+center[0]*box[2],box[1]+drop+center[1]*box[3]);
    gl.uniform2f(loc[1],box[3]*innerHeight/innerWidth,box[3]);gl.uniform1f(loc[2],phase);gl.uniform2f(loc[3],mx,my);
+   gl.uniform2fv(loc[4],center);gl.uniform2f(loc[5],turn,pitch);gl.uniform2f(loc[6],box[2]*innerWidth/(box[3]*innerHeight),innerHeight/innerWidth);
+   gl.uniform1f(loc[7],lock);gl.uniform1f(loc[8],amount);gl.uniform4fv(loc[9],rig);gl.uniform1f(loc[10],bank);
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,count);
    gl.disable(gl.BLEND);attr.forEach(id=>gl.disableVertexAttribArray(id));
   };
@@ -291,6 +350,16 @@ const optics=(()=>{
   const x=progress+(progress-.5)*span*.93-.04,y=(petite?.26:.323)-progress*(petite?.05:.109)+.006*pitch;
   gl.uniform4f(loc.passage,x,y,width,age);
  }
+ const rig=new Float32Array(4);let bank=0;
+ function alignRing(){
+  const yaw=.027*turn+.014*Math.sin(phase*.49)+.016*lock;
+  const breath=Math.sin(phase*1.43)+.19*Math.sin(phase*2.86);
+  rig[0]=.079+box[2]*innerWidth/(box[3]*innerHeight)*(.00455*Math.sin(phase*.91)+.023*turn+.00108*breath+.146*yaw);
+  rig[1]=.022+.00845*Math.sin(phase*1.23)+.018*pitch-.00405*breath;
+  rig[2]=petite?.332:.376;
+  rig[3]=.377+.028*pitch;
+  bank=-.395+yaw;
+ }
  function setup(){
   const program=gl.createProgram();
   for(const [kind,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
@@ -298,7 +367,7 @@ const optics=(()=>{
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)
   }
   gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
-  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode gravity energy solar burst orbitView hull rotor passage spinReady'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
+  const pos=gl.getAttribLocation(program,'p'),loc=Object.fromEntries('rect visor aim ratio t focus travel flash mode gravity energy solar burst rig bank orbitView hull rotor passage spinReady'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
   const screenBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,screenBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
   texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
   for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
@@ -312,6 +381,7 @@ const optics=(()=>{
    const map=document.body.dataset.view==='atlas'&&!document.body.classList.contains('outbound');
    const shift=petite&&started!==null?.11:0;
    drop=frozen||map||amount>0?0:drop+(shift-drop)*.084;
+   if(!map){alignRing();gl.uniform4fv(loc.rig,rig);gl.uniform1f(loc.bank,bank)}
    gl.uniform2f(loc.orbitView,mapBox[4]||.72,mapBox[5]||0);
    gl.uniform4fv(loc.rect,map?mapBox.slice(0,4):[box[0],box[1]+drop,box[2],box[3]]);gl.uniform2fv(loc.visor,center);gl.uniform2f(loc.aim,turn,pitch);gl.uniform2f(loc.ratio,petite?1330/1100:16/9,innerHeight/innerWidth);
    gl.uniform1f(loc.t,phase);gl.uniform1f(loc.focus,lock);gl.uniform1f(loc.travel,amount);gl.uniform1f(loc.flash,light);gl.uniform1f(loc.mode,+map);

@@ -178,7 +178,11 @@ function alignSky(){
  if(trackX!==centerX||trackY!==centerY||trackSpan!==span){
   c.style.left=centerX+'px';c.style.top=centerY+'px';c.style.width=diameter*.166+'px';
  }
- optics.map=[(skyBox.left+centerX-diameter/2)/innerWidth,(skyBox.top+centerY-diameter/2)/innerHeight,diameter/innerWidth,diameter/innerHeight,tilt,angle];
+ // 作品、吸积盘、尘埃、远景只从这一处取相机和旋转相位。
+ const cx=(skyBox.left+centerX)/innerWidth,cy=(skyBox.top+centerY)/innerHeight;
+ const w=diameter/innerWidth,h=diameter/innerHeight;
+ optics.map=[cx-w/2,cy-h/2,w,h,tilt,angle];
+ flight.map=[cx,cy,span/innerWidth,span/innerHeight,tilt,angle];
 }
 function project(r,a){
  const u=r*Math.cos(a),v=r*Math.sin(a),z=v*Math.sin(tilt),k=1/(1-z/4),y=v*Math.cos(tilt);
@@ -214,7 +218,8 @@ function plot(){if(view!=='atlas'||!skyBox)return;alignSky();if(!motion)dispatch
 }
 function orbit(now){
  orbitFrame=0;if(view!=='atlas'||player.open||document.hidden||!motion)return;
- if(!body.classList.contains('surveying')&&!dragSky&&!hold&&now>stalled&&now-then>Math.max(31,novaInterval(now))){angle+=Math.min(64,now-then)*.000054;plot();then=now}
+ if(!body.classList.contains('surveying')&&!dragSky&&!hold&&now>stalled&&now-then>Math.max(31,novaInterval(now))){const elapsed=Math.min(64,now-then),ramp=Math.min(1,(now-stalled)/1100);
+  angle+=elapsed*.000054*ramp*ramp*(3-2*ramp);plot();then=now}
  orbitFrame=requestAnimationFrame(orbit);
 }
 function resumeOrbit(){if(!orbitFrame&&view==='atlas')orbitFrame=requestAnimationFrame(orbit)}

@@ -24,15 +24,38 @@ function novaClock(){
 const flight=(()=>{
  const tick=novaClock();
  const $=s=>document.querySelector(s),canvas=$('#space'),root=document.documentElement;
- let farX=0,farY=0;
+ let skyView=null;
  let gl,draw=null,stopped=false,run=0,t=0,speed=0,burst=0,last=0,x=0,y=0,tx=0,ty=0,down=false;
  const cursor=$('#cursor'),xy=$('#xy'),track=Array.from({length:10},(_,i)=>{const p=document.createElement('u');$('#trail').append(p);return {p,x:-100,y:-100}});
  function setup(){
  gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,powerPreference:'low-power'});if(!gl)return;
   const vertex=`precision highp float;
  attribute vec4 a;uniform float dist,phase,warp,aspect,dpr;uniform vec2 pointer;
+ uniform vec4 plane;uniform vec2 orbitView;
  varying float value;varying float color;
- void main(){float z=0.04+fract(a.z-dist*(0.6+a.w*.65));
+ void main(){
+  if(plane.z>0.){
+   // 星图用屏幕向下的 Y，最后再转到 WebGL 坐标。恒星只闪烁，不沿 Z 轴扑向镜头。
+   vec2 uv;float tilt=orbitView.x,turn=orbitView.y;
+   float lit=.84+.16*sin(phase*1.22+a.x*15.);
+   if(a.w<.52){
+    uv=a.yz;
+    value=lit*(.21+.54*a.w);gl_PointSize=max(1.,(.83+2.2*a.w)*dpr);
+   }else{
+    bool nearDust=a.w>.747;
+    float r=nearDust?.118+.393*a.y:.16+1.10*a.y;
+    float arm=a.x+turn*(nearDust?.69:.105);
+    float v=sin(arm)*r,u=cos(arm)*r;
+    float rise=(a.z-.5)*(nearDust?.018:.068);
+    float k=1./(1.-(v*sin(tilt)+rise*cos(tilt))*.25);
+    vec2 q=mat2(.9741205,-.22603,.22603,.9741205)*vec2(u,v*cos(tilt)-rise*sin(tilt));
+    uv=plane.xy+plane.zw*k*q;
+    value=lit*(nearDust?.54:.29)*(.55+.45*a.z);
+    gl_PointSize=clamp((1.13+1.77*a.z*a.z)*dpr*k,1.,4.5);
+   }
+   color=a.w;gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);return;
+  }
+  float z=0.04+fract(a.z-dist*(0.6+a.w*.65));
  float angle=a.x+.03*sin(phase*.19+a.y*5.)+.018*phase+.12*warp;
  float r=.055+1.8*a.y*a.y;
  vec2 p=vec2(cos(angle),sin(angle))*r;
@@ -53,9 +76,9 @@ const flight=(()=>{
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,buf,gl.STATIC_DRAW);
  const attr=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,0,0);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);
- const loc=Object.fromEntries(['view','phase','aspect','pointer','dist','dpr','warp'].map(k=>[k,gl.getUniformLocation(prog,k)]));
+ const loc=Object.fromEntries(['view','phase','aspect','pointer','dist','dpr','warp','plane','orbitView'].map(k=>[k,gl.getUniformLocation(prog,k)]));
 // 径向穿越线只在镜头加速时绘制；起点和终点使用同一粒子的深度。
- const ray=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,vertex.replace('attribute vec4 a;','attribute vec4 a;attribute float tail;').replace('p/=z;','p/=(z+warp*tail*.125);').replace('color=a.w;', 'value*=warp*(1.-tail)*.88;color=a.w;')],[gl.FRAGMENT_SHADER,'precision highp float;varying float value;varying float color;void main(){vec3 c=mix(vec3(.28,.86,1.),vec3(.9,.34,1.),step(.72,color));gl_FragColor=vec4(c*value,value);}']]){
+ const ray=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,vertex.replace('attribute vec4 a;','attribute vec4 a;attribute float tail;').replace('p/=z;','p/=(z+warp*tail*.125);').replaceAll('color=a.w;', 'value*=warp*(1.-tail)*.88;color=a.w;')],[gl.FRAGMENT_SHADER,'precision highp float;varying float value;varying float color;void main(){vec3 c=mix(vec3(.28,.86,1.),vec3(.9,.34,1.),step(.72,color));gl_FragColor=vec4(c*value,value);}']]){
   const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(ray,s)
  }
  gl.bindAttribLocation(ray,attr,'a');gl.linkProgram(ray);if(!gl.getProgramParameter(ray,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(ray));
@@ -66,9 +89,9 @@ const flight=(()=>{
  function rays(){gl.useProgram(ray);gl.uniform1f(rl.phase,t);gl.uniform1f(rl.warp,burst);gl.uniform1f(rl.dist,speed);gl.uniform2f(rl.pointer,x,-y);gl.uniform1f(rl.aspect,innerWidth/innerHeight);gl.uniform1f(rl.dpr,1);gl.bindBuffer(gl.ARRAY_BUFFER,rayBuffer);gl.enableVertexAttribArray(tails);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,20,0);gl.vertexAttribPointer(tails,1,gl.FLOAT,false,20,16);gl.drawArrays(gl.LINES,0,n*2);gl.disableVertexAttribArray(tails);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,0,0)}
  function size(){let dpr=Math.min(devicePixelRatio,1.3,1800/innerWidth)*(window.novaScale||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(loc.view,canvas.width,canvas.height);gl.uniform1f(loc.dpr,dpr);gl.uniform1f(loc.aspect,innerWidth/innerHeight)}
  addEventListener('resolution',size);addEventListener('resize',size);size();draw=()=>{gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(loc.phase,t);gl.uniform1f(loc.dist,speed);gl.uniform1f(loc.warp,burst);const map=document.body.dataset.view==='atlas';
- farX+=((map?panX*.48+Math.sin(angle)*.08:0)-farX)*.13;
- farY+=((map?-panY*.48+(tilt-.72)*.4:0)-farY)*.13;
- gl.uniform2f(loc.pointer,x+farX,-y+farY);gl.drawArrays(gl.POINTS,0,Math.round(n*(window.novaDensity||1)));if(burst>.02)rays()};canvas.dataset.ready='true';
+ if(map&&skyView){gl.uniform4f(loc.plane,skyView[0],skyView[1],skyView[2],skyView[3]);gl.uniform2f(loc.orbitView,skyView[4],skyView[5])}
+ else gl.uniform4f(loc.plane,0,0,0,0);
+ gl.uniform2f(loc.pointer,x,-y);gl.drawArrays(gl.POINTS,0,Math.round(n*(window.novaDensity||1)));if(burst>.02&&!map)rays()};canvas.dataset.ready='true';
  }
  try{setup()}catch(e){console.warn('Particle fallback:',e.message)}
  let mx=-100,my=-100;
@@ -82,5 +105,5 @@ const flight=(()=>{
  if(Math.abs(mx-track[9].x)+Math.abs(my-track[9].y)>.01||Math.abs(mx-track[0].x)+Math.abs(my-track[0].y)>.01){let sx=mx,sy=my;for(let i=0;i<track.length;i++){let a=track[i];a.x+=(sx-a.x)*.44;a.y+=(sy-a.y)*.44;sx=a.x;sy=a.y;a.p.style.transform='translate3d('+sx+'px,'+sy+'px,0) scale('+(1-i*.09)+')';a.p.style.opacity=Math.min(.7,Math.hypot(mx-sx,my-sy)/40)}cursor.style.transform='translate3d('+track[0].x+'px,'+track[0].y+'px,0)'}
  if(draw)draw();};
  const wake=()=>{if(!stopped&&!run)run=requestAnimationFrame(frame)};document.addEventListener('visibilitychange',wake);$('#player').addEventListener('close',wake);
- return {wake,warp:(v=1)=>{burst=v},pause:v=>{stopped=v;if(v){cancelAnimationFrame(run);run=0;burst=0;root.style.setProperty('--px','0px');root.style.setProperty('--py','0px')}else wake()}};
+ return {wake,set map(v){skyView=v},warp:(v=1)=>{burst=v},pause:v=>{stopped=v;if(v){cancelAnimationFrame(run);run=0;burst=0;root.style.setProperty('--px','0px');root.style.setProperty('--py','0px')}else wake()}};
 })();
