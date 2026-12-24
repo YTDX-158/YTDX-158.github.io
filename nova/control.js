@@ -20,13 +20,13 @@ function artwork(f,lazy=false,compact=false){const img=make('img','');img.alt=''
 function card(f,group,i,cls){const b=make('button',cls+(f.vertical?' portrait':'')),cap=make('span','caption');cap.append(make('strong','',f.title),make('time','',f.duration));b.novaFilm=f;b.append(artwork(f,cls==='file',true),make('span','n',pad(all.indexOf(f)+1)),cap,make('span','icon','▶'));window.paintProgress?.(b,f);b.title=f.title;b.setAttribute('aria-label','播放 '+f.title);b.onclick=()=>play(group,i);b.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;const box=b.getBoundingClientRect();b.style.setProperty('--ry',(10*(e.clientX-box.left)/box.width-5)+'deg');b.style.setProperty('--rx',(5-10*(e.clientY-box.top)/box.height)+'deg')};return b}
 $('#total').textContent=pad(all.length);$('#quick').append(...films.slice(0,5).map((f,i)=>card(f,films,i,'quick')));
 const by=(f,k)=>k==='all'||(k==='tall')===!!f.vertical;
-function arrange(){const last=group[idx],q=$('#query').value.trim().toLowerCase(),found=(view==='atlas'?films:all).filter(f=>[f.title,f.type,f.credit,f.note].join(' ').toLowerCase().includes(q));group=found.filter(f=>by(f,filter));idx=Math.max(0,group.indexOf(last));
+function arrange(){const last=group[idx],q=$('#query').value.trim().toLowerCase(),found=(view==='atlas'?films:all).filter(f=>[f.title,f.type,f.credit,f.note].join(' ').toLowerCase().includes(q)&&(view!=='index'||!window.novaIndex||window.novaIndex.match(f)));group=found.filter(f=>by(f,filter));idx=Math.max(0,group.indexOf(last));
  for(const b of $$('[data-filter]')){b.setAttribute('aria-pressed',b.dataset.filter===filter);b.querySelector('b').textContent=pad(found.filter(f=>by(f,b.dataset.filter)).length)}
- if(view==='index'){const files=$('#files');files.replaceChildren(...group.map((f,i)=>card(f,group,i,'file')));files.classList.toggle('only',filter==='tall');$('#empty').hidden=!!group.length;$('#index').scrollTop=0;if(motion&&group.length)gsap.fromTo('.file:nth-child(-n+10)',{y:18,opacity:0},{y:0,opacity:1,duration:.32,stagger:.022,clearProps:'transform,opacity',overwrite:true,onComplete:()=>{}})}
+ if(view==='index'){const files=$('#files');files.replaceChildren(...group.map((f,i)=>card(f,group,i,'file')));files.classList.toggle('only',filter==='tall');$('#empty').hidden=!!group.length;window.novaIndex?.paint(group);$('#index').scrollTop=0;if(motion&&group.length)gsap.fromTo('.file:nth-child(-n+10)',{y:18,opacity:0},{y:0,opacity:1,duration:.32,stagger:.022,clearProps:'transform,opacity',overwrite:true,onComplete:()=>{}})}
  if(view==='reel')rotate(0,true);if(view==='atlas')refreshAtlas()
 }
 for(const s of $$('.select'))for(const [k,text] of Object.entries({all:'全部',wide:'横屏',tall:'竖屏'})){const b=make('button','',text);b.dataset.filter=k;b.append(make('b',''));s.append(b);b.onclick=()=>{filter=k;arrange()}}
-$('#query').oninput=arrange;$('#reset').onclick=()=>{filter='all';$('#query').value='';arrange();$('#query').focus()};
+$('#query').oninput=arrange;$('#reset').onclick=()=>{window.novaIndex?.restore();filter='all';$('#query').value='';arrange();$('#query').focus()};
 // 固定可见窗口，片单增长也只实例化最多 5 块放映屏。
 const ring=$('#ring');let tiles=new Map();
 function rotate(delta=0,reset=false){
@@ -149,7 +149,11 @@ for(const [key,left,right,detail] of studies){
  const film=films.find(f=>f.detail===key);if(!film)continue;
  const btn=make('button','',film.title);$('#cases').append(btn);btn.onclick=()=>{
   for(const b of $$('#cases button'))b.setAttribute('aria-pressed',b===btn);
-  $$('#frames img').forEach((img,i)=>{img.src='stills/'+[left,right][i]+'.webp';img.alt=film.title+' · 成片剧照 '+(i+1)});
+  $('#caseName').textContent=film.title;
+  const box=$('#frames');box.dataset.status='正在载入剧照…';wipe.disabled=true;
+  const pair=[left,right].map((file,i)=>{const img=new Image();img.alt=film.title+' · 成片剧照 '+(i+1);img.src='stills/'+file+'.webp';return img});
+  $$('#frames img').forEach((old,i)=>old.replaceWith(pair[i]));
+  Promise.all(pair.map(img=>img.decode())).then(()=>{if(pair[0].isConnected){delete box.dataset.status;wipe.disabled=false}},()=>{if(pair[0].isConnected)box.dataset.status='剧照未载入 · 点击片名重试'});
   $('#process').textContent=detail;wipe.value=50;wipe.oninput();$('#casePlay').onclick=()=>play(films,films.indexOf(film));
  };
 }

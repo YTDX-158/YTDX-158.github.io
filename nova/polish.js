@@ -148,17 +148,14 @@
 })();
 // 制作档案按真实分工展开，两幅图均为成片剧照。
 (()=>{
- const steps={
- 'tianxia-emei':[['重组叙事','原有镜头无法按分镜接起来，我重新安排了叙事次序。'],['补齐镜头','按重新排列的镜头检查画面缺口，补上衔接需要的素材。'],['剪辑','我负责把团队素材剪成这部三分钟的动画。'],['调色','完成剪辑后，我也负责了全片调色。']],
- 'shaonian-yingxiongmeng':[['剧本','故事让教室日常与幻想场景交替出现。'],['分镜','我把剧本拆成镜头，完成了这部短片的分镜。'],['影像生成','根据分镜生成影像。拖动上面的分隔线，可以对照两个成片画面。'],['成片剪辑','从剧本到最后的剪辑，我独立完成了这部 59 秒的短片。']]
- };
+ const steps=window.novaRecords||{};
  const path=$('.pathsInfo'),caption=make('p','stepDetail');caption.setAttribute('aria-live','polite');path.after(caption);
  function show(){const f=films.find(f=>f.title===$('#cases [aria-pressed=true]')?.textContent);if(!f)return;
-  let credit=$('#myCredit');if(!credit){credit=make('b','myCredit');credit.id='myCredit';path.before(credit)}credit.textContent='我的分工　/　'+f.credit;path.replaceChildren();const items=steps[f.detail]||[];
+  let credit=$('#myCredit');if(!credit){credit=make('b','myCredit');credit.id='myCredit';$('#process').before(credit)}credit.textContent='我的分工　/　'+f.credit;path.replaceChildren();const items=steps[f.detail]||[];
   items.forEach(([name,text],i)=>{let b=make('button','',pad(i+1)+'　'+name);path.append(b);
-   b.onclick=()=>{for(const el of path.querySelectorAll('button'))el.setAttribute('aria-pressed',el===b);caption.textContent=text;if(motion)caption.animate([{opacity:.2,transform:'translateX(9px)'},{opacity:1,transform:'none'}],{duration:290})};
+   b.onclick=()=>{for(const el of path.querySelectorAll('button'))el.setAttribute('aria-pressed',el===b);caption.textContent=text;if(motion&&!player.open)caption.animate([{opacity:.2,transform:'translateX(9px)'},{opacity:1,transform:'none'}],{duration:290})};
   });
-  path.querySelector('button')?.click();const link=make('a','',f.title+'　/　制作详情 ↗');link.href='work/'+f.detail+'.html';link.target='_blank';path.append(link);
+  path.querySelector('button')?.click();const link=make('a','',f.title+'　/　制作详情 ↗');link.href='work/'+f.detail+'.html';link.target='_blank';link.rel='noopener';$('.dossier a')?.remove();$('.dossier').append(link);
  }
  $('#cases').addEventListener('click',show);show();
 })();
@@ -167,9 +164,10 @@
  const routes=['home','reel','atlas','matrix','index','lab','bio','limen'];let visited=new Set();
  try{visited=new Set(JSON.parse(localStorage.getItem('nova-rooms')||'[]').filter(n=>routes.includes(n)))}catch{}
  const pass=make('section','boarding'),code=make('b',''),title=make('strong',''),desc=make('span','');
- pass.append(code,title,desc);$('.bioBox').append(pass);
+ const stamps=make('div','stamps');stamps.setAttribute('aria-hidden','true');pass.append(code,title,desc,stamps);$('.bioBox').append(pass);
  function stamp(){const prior=visited.size;visited.add(view);
   try{localStorage.setItem('nova-rooms',JSON.stringify([...visited]))}catch{}
+  stamps.replaceChildren(...routes.map((r,i)=>make('i',visited.has(r)?'visited':'',pad(i+1))));
   const full=visited.size===routes.length;pass.classList.toggle('issued',full);
   code.textContent='YTDX   /   '+pad(visited.size)+' — 08';title.textContent=full?'全舱通行 · 星际登机牌':'航站足迹';
   desc.textContent=full?'NOVA　→　白昼回声　 /　已抵达全部八舱':'已到访 '+visited.size+' 个舱室　·　星图中心还有一道门';

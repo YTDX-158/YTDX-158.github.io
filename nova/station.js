@@ -28,7 +28,12 @@
   if(view!=='matrix')return;
   populate();
   const w=vault.clientWidth,h=vault.clientHeight,mobile=w<h*.96,n=films.length;
-  tiles.dataset.mode=layout;
+  const switched=tiles.dataset.mode!==layout;
+  tiles.dataset.mode=vault.dataset.form=layout;
+  if(switched&&motion&&body.dataset.quality!=='0'){
+   const floor=vault.querySelector('.projector');floor.getAnimations().forEach(a=>a.cancel());
+   floor.animate([{opacity:.25},{opacity:1}],{duration:750});
+  }
   modes.forEach(b=>b.setAttribute('aria-pressed',b.dataset.layout===layout));
   slots.forEach((el,i)=>{
    let real=i<n,d=real?(i-active+n+Math.floor(n/2))%n-Math.floor(n/2):i-n;
@@ -41,15 +46,27 @@
     if(layout!=='wall'){x=Math.cos(a)*w*(.38+.17*Math.sin(i));y=Math.sin(a)*h*.53;rz=layout==='circle'?0:Math.sin(a)*28}
    }else if(layout==='circle'){
     const phi=d*2*Math.PI/Math.min(n,9);x=Math.sin(phi)*w*(mobile?.37:.352);y=-h*(1-Math.cos(phi))*.196+h*.18;z=(Math.cos(phi)-1)*150;ry=-Math.sin(phi)*39;width=w*(mobile?.43:.256);height=h*(mobile?.31:.43);
+    if(!mobile&&n>5){x=Math.sin(phi)*w*.404;y=Math.cos(phi)*h*.345;z=(Math.cos(phi)-1)*65;ry=-Math.sin(phi)*23;width=w*(d?.167:.215);height=h*(d?.209:.262)}
+    if(mobile){x=Math.sin(phi)*w*.345;y=-Math.cos(phi)*h*.328;z=(Math.cos(phi)-1)*64;width=w*(d?.37:.55);height=h*(d?.218:.26)}
    }else if(layout==='burst'){
-    const phi=d*2*Math.PI/Math.max(4,n-1)+(d>0?-.81:.81);x=d?Math.cos(phi)*w*.339:0;y=d?Math.sin(phi)*h*.40:0;z=-k*35;rz=d?side*(k===1?11:-9):0;ry=d?-side*22:0;width=w*(mobile?(d?.34:.56):(d?.205:.32));height=h*(d?.32:.47);
+    const phi=d*Math.PI/2+(d>0?-.81:.81);x=d?Math.cos(phi)*w*.339:0;y=d?Math.sin(phi)*h*.40:0;z=-k*35;rz=d?side*(k===1?11:-9):0;ry=d?-side*22:0;width=w*(mobile?(d?.34:.56):(d?.205:.32));height=h*(d?.32:.47);
+    if(mobile&&d){x=Math.sign(Math.cos(phi))*w*.25;y=Math.sign(Math.sin(phi))*h*.308;width=w*.39;height=h*.224;rz=side*(k===1?8:-6);ry=-side*14}
    }else{
     const step=mobile?.295:.213;x=d*w*step;y=(k*.046-.03)*h;z=-k*(mobile?68:115);ry=side*(k===1?-26:-44);width=w*(mobile?(d?.30:.48):(d?.208:.286));height=h*(mobile?(d?.32:.5):(d?.425:.535));
-    if(mobile&&k>1){x=side*w*.234;y=h*.33;width=w*.39;height=h*.21;ry=-side*16;z=-54}
+    if(mobile){
+     x=side*w*.255;y=k===1?-h*.323:k===2?h*.329:0;z=d?-48:0;
+     width=w*(d?.435:.755);height=h*(d?.265:.315);ry=-side*13;rx=d?(k===1?-7:7):0;
+    }
+   }
+   if(real&&mobile&&layout==='circle'&&n>5){
+    const phi=d*2*Math.PI/Math.min(n,9);x=Math.sin(phi)*w*.33;y=-Math.cos(phi)*h*.363;width=w*(d?.288:.41);height=h*(d?.177:.208);
    }
    if(real&&!films[i].vertical&&layout!=='type')height=Math.min(height,width*.76);
    if(real&&films[i].vertical&&layout!=='type'){width=Math.min(width,height*.685);height=Math.min(height*1.1,width*1.76)}
    if(real&&layout!=='type'&&k>2&&layout!=='circle'){x=side*w*(.54+k*.016);z=-k*74;y=(k%4-1.5)*h*.226}
+   if(switched&&real&&k<3&&motion&&body.dataset.quality!=='0'){
+    el.animate([{opacity:.6},{opacity:1}],{duration:480,delay:k*55});
+   }
    el.classList.toggle('prime',i===active);el.style.width=width+'px';el.style.height=height+'px';el.style.transform='translate(-50%,-50%) translate3d('+x+'px,'+y+'px,'+z+'px) rotateY('+ry+'deg) rotateX('+rx+'deg) rotateZ('+rz+'deg)';el.style.zIndex=real?100-k:1;
    // 片库变大时只绘制当前窗口，聚合仍保留全部位置。
    const outside=real&&layout!=='type'&&k>(layout==='circle'?4:2);
@@ -171,7 +188,7 @@
  }gsap.fromTo(cloud.children,{opacity:.75,scale:1,rotateY:0},{opacity:0,scale:.12,rotateY:145,x:()=>Math.random()*300-150,y:()=>Math.random()*300-150,stagger:.007,duration:.42,ease:'power2.out',onComplete:()=>cloud.replaceChildren()})}
  addEventListener('wave',()=>{if(!motion)return;const ripple=make('div','ripple'),r=$('#spectrum').getBoundingClientRect();ripple.style.left=r.x+15+'px';ripple.style.top=r.y+18+'px';body.append(ripple);ripple.onanimationend=()=>ripple.remove()});
  // 将档案和实际工具项目放回各自的页面。
- $('#labstage').append($('#studio'));const fileLink=make('button','glass','查看创作实验室　↗');$('.bioBox h3').before(fileLink);fileLink.onclick=()=>{go('lab');choose('film')};
+ $('#labstage').append($('#studio'));const fileLink=make('button','glass','查看创作实验室　↗');$('.journey').append(fileLink);fileLink.onclick=()=>{go('lab');choose('film')};
  function choose(mode){body.dataset.lab=mode;for(const [kind,id] of [['film','studio'],['drone','hang'],['sound','mixer']])$('#'+id).hidden=kind!==mode;
   for(const b of $$('[data-lab]'))if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',b.dataset.lab===mode);
   $('#labstage').scrollTop=0;dispatchEvent(new Event('labtab'))}

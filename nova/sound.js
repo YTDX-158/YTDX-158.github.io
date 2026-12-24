@@ -45,7 +45,20 @@ function createSoundstage(){
   lab:   {pace:4.9,air:.15,rate:.83,roots:[-3,-7,0,-5],steps:[7,2,14,9],spark:.63},
   bio:   {pace:7,air:.066,rate:.84,roots:[0,-5,-3,0],steps:[4,11,7,2],spark:.56}
  };
- let meter,frequencies;
+ let meter,frequencies,output,splitter,scopes;
+ // Passive taps: never route a second signal to the speakers.
+ function inspectMix(bins,peaks){
+  if(!active||!meter||!enabled)return false;
+  if(!splitter){
+   splitter=ctx.createChannelSplitter(2);output.connect(splitter);
+   scopes=[0,1].map(i=>{const analyser=ctx.createAnalyser();analyser.fftSize=512;splitter.connect(analyser,i);return [analyser,new Float32Array(512)]});
+  }
+  meter.getByteFrequencyData(bins);
+  scopes.forEach(([scope,data],i)=>{scope.getFloatTimeDomainData(data);let max=0;for(const x of data)max=Math.max(max,Math.abs(x));peaks[i]=max});
+  return ctx.sampleRate;
+ }
+ function releaseMix(){if(splitter){output.disconnect(splitter);splitter.disconnect();splitter=scopes=null}}
+
  function level(){
   if(!active||!meter)return 0;
   meter.getByteFrequencyData(frequencies);
@@ -59,7 +72,7 @@ function createSoundstage(){
   limiter.threshold.value=-12;limiter.knee.value=8;limiter.ratio.value=9;limiter.attack.value=.003;limiter.release.value=.21;
   master.connect(limiter).connect(ctx.destination);
   meter=ctx.createAnalyser();meter.fftSize=1024;meter.smoothingTimeConstant=.73;
-  frequencies=new Uint8Array(meter.frequencyBinCount);limiter.connect(meter);
+  frequencies=new Uint8Array(meter.frequencyBinCount);limiter.connect(meter);output=limiter;
   // 两声道早期反射和短混响；各通道保留独立的音量控制。
   const ir=ctx.createBuffer(2,Math.floor(ctx.sampleRate*1.68),ctx.sampleRate);
   for(let c=0;c<2;c++){
@@ -352,7 +365,7 @@ function createSoundstage(){
  document.addEventListener('visibilitychange',refresh);
  window.addEventListener('pageshow',refresh);
  const presets=make('div','presets');presets.setAttribute('role','group');presets.setAttribute('aria-label','声音预设');$('#levels').before(presets);
- function markMix(){for(const b of presets.children)b.setAttribute('aria-pressed',b.dataset.mode===mode)}
+ function markMix(){$('#mixer').dataset.mode=mode;for(const b of presets.children)b.setAttribute('aria-pressed',b.dataset.mode===mode)}
  for(const [id,[title]] of Object.entries(modes)){
   const b=make('button','',title);b.dataset.mode=id;b.onclick=()=>{
    if(mode===id)return;
@@ -390,7 +403,7 @@ function createSoundstage(){
   const b=e.target.closest('.select button,#tease,#motion,#full,#labtabs button,#cases button,#dismiss,#reset,.zoom button,#more,#less,#resetSky,.bioBox a');
   if(b&&!b.matches('[aria-pressed=true]:is(.select button,#labtabs button,#cases button)'))cue('tap',e.detail?e.clientX/innerWidth*1.4-.7:0);
  },true);
- return {cue,drag,refresh,level,playKey,occupied:()=>!!stream||performance.now()-(last.confirm??-Infinity)<1300,
+ return {cue,drag,refresh,level,inspectMix,releaseMix,playKey,occupied:()=>!!stream||performance.now()-(last.confirm??-Infinity)<1300,
   async arm(){
    if(!enabled){toggle();powerUp=false}
    if(!enabled)return false;

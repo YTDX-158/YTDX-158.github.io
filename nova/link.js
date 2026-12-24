@@ -7,7 +7,7 @@ window.itinerary=(()=>{
   try{history[push?'pushState':'replaceState']({nova26:state},'',url);here=location.href}catch{}
  }
  function snapshot(){
-  const snap={room:view,filter,query:$('#query').value,selected:group[idx]?.video,angle,tilt,magnify,panX,panY,
+  const snap={room:view,facets:view==='index'?window.novaIndex?.snapshot():undefined,filter,query:$('#query').value,selected:group[idx]?.video,angle,tilt,magnify,panX,panY,
    near:body.classList.contains('surveying'),scroll:$('#'+view).scrollTop,lab:body.dataset.lab,
    caseName:$('#cases [aria-pressed=true]')?.textContent,stage:$('#labstage').scrollTop};
   dispatchEvent(new CustomEvent('keepRoom',{detail:snap}));return snap;
@@ -19,6 +19,7 @@ window.itinerary=(()=>{
  function resume(s){
   if(!s||s.room!==view)return;
   if(['atlas','index','reel'].includes(view)){
+   if(view==='index')window.novaIndex?.restore(s.facets);
    filter=s.filter||'all';$('#query').value=view==='index'?s.query||'':'';arrange();
    const at=group.findIndex(f=>f.video===s.selected);if(at>=0)idx=at;
    if(view==='reel')rotate(0);
