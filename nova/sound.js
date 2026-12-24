@@ -27,7 +27,7 @@ function createSoundstage(){
   majorUntil=performance.now()+ms;endFlow();fade(v=>['ui','ship','robot','event'].includes(v.tag),.055);
   mix(.36);
  }
- function busy(){return optics.voyage!==null||performance.now()<majorUntil}
+ function busy(){return (optics.voyage!==null&&mode!=='focus'&&(!body.dataset.ambientPass||mode==='immersive'))||performance.now()<majorUntil}
 
  const labels={bed:'舱内环境',music:'星际配乐',fx:'操作特效',life:'向导通讯'};
  const clamp=(x,lo=-1,hi=1)=>Math.min(hi,Math.max(lo,x));
@@ -140,7 +140,7 @@ function createSoundstage(){
    nextBar=Math.max(nextBar,now)+s.pace;bar++;
   }
   if(!busy()&&duck!==1)mix(1);
-  if(now>=nextCall&&!busy()&&mode!=='focus'&&!stream&&performance.now()-(last.confirm??-Infinity)>1800){
+  if(now>=nextCall&&!busy()&&mode==='immersive'&&!stream&&performance.now()-(last.confirm??-Infinity)>1800){
    if(room==='lab'||room==='home'||room==='matrix')emit(pick('radio'),.048,0,.72,.62,.37,'life');
    else if(room==='atlas')chime([19,14],.038,.46,-.55,'life');
    nextCall=now+random(27,49);
@@ -154,6 +154,8 @@ function createSoundstage(){
  let groupTag='';
  function cue(key,x=0,p=0){
   if(!active||document.hidden||player.open)return;
+  if(key==='hover'&&mode!=='immersive')return;
+  if(key==='room'&&!allow('navigation',920))return;
   const now=performance.now(),major=['room','jump','land','gravity'].includes(key);
   if(major){
    if(key==='room'&&room==='limen'&&now<majorUntil)return;
@@ -257,13 +259,19 @@ function createSoundstage(){
  function voyagerScore(){
   if(!active||optics.voyage===null)return;
   const age=(performance.now()-optics.voyage)/1000,now=ctx.currentTime;
-  if(age>=21.8||mode==='focus')return;
+  if(age>=21.8||mode==='focus'||(body.dataset.ambientPass&&mode!=='immersive'))return;
   priority(500);mix(.24);fade(v=>v.tag==='route'||v.tag==='jump',.09);
   fade(v=>v.tag==='ship',.25);
   function spot(at,name,v,speed,pan,end=pan,len=3,up=.012,down=.23){
-   if(age<=at)emit(name,v,at-age,speed,pan,end,'fx',len,up,down,'voyager');
+   if(age<=at){
+     // 声像取实际投影位置，尾部在主舰中心之后通过。护航机仍各自横穿画面。
+     const cabin=name==='cabin'||name==='silk';
+     const side=t=>clamp((optics.shipX(t,name==='cabin'?.27:.53)-.5)*1.65);
+     if(cabin){pan=side(at);end=side(at+Math.min(len,cuts[name][1]/speed))}
+     emit(name,v*(mode==='comfort'?.81:1),at-age,speed,pan,end,'fx',len,up,down,'voyager');
+    }
   }
-  for(const at of [.28,1.53]){
+  for(const at of mode==='immersive'?[.28,1.53]:[.28]){
    spot(at,'radio0',.12,1.23,-.55,-.36,.21);
    spot(at+.03,'bell',.105,1.49,-.33,-.18,.85,.012,.39);
   }
@@ -347,7 +355,9 @@ function createSoundstage(){
  function markMix(){for(const b of presets.children)b.setAttribute('aria-pressed',b.dataset.mode===mode)}
  for(const [id,[title]] of Object.entries(modes)){
   const b=make('button','',title);b.dataset.mode=id;b.onclick=()=>{
+   if(mode===id)return;
    setMix(id);saveMix();markMix();mix(duck);
+   if(active&&mode!=='immersive'&&body.dataset.ambientPass){fade(v=>v.tag==='voyager',.12);mix(1)}
    for(const k of channels){const [s,o]=sliders[k];s.value=o.textContent=Math.round(levels[k]*100)}
    if(mode==='focus'&&active){endFlow();fade(v=>!['ui','route'].includes(v.tag),.085)}
    if(active&&mode!=='focus'){room='';enter(view)}
@@ -368,7 +378,7 @@ function createSoundstage(){
  });
  let hoverTimer;
  addEventListener('pointerover',e=>{
-  clearTimeout(hoverTimer);if(!active||e.pointerType!=='mouse')return;
+  clearTimeout(hoverTimer);if(!active||mode!=='immersive'||e.pointerType!=='mouse')return;
   const b=e.target.closest('nav button,.quick,.file,.select button,#labtabs button,#modes button');
   if(!b||b.disabled||b.matches('[aria-current],[aria-pressed=true]'))return;
   const pan=e.clientX/innerWidth*1.5-.75;
@@ -391,7 +401,7 @@ function createSoundstage(){
   celebrate(){if(active)cue('shower');else if(enabled)celebrate=true},
   passing(x,near=0){
    if(!active||busy()||mode==='focus')return;
-   if(!stream&&performance.now()-(last.confirm??-Infinity)>1300&&!near&&x>.42&&x<.5&&allow('orbit',25000))cue('flight');
+   if(mode==='immersive'&&!stream&&performance.now()-(last.confirm??-Infinity)>1300&&!near&&x>.42&&x<.5&&allow('orbit',25000))cue('flight');
    if(!solo||!voices.has(solo)||solo.fading||!allow('flypan',40))return;
    solo.pos.pan.setTargetAtTime(clamp(x*2-1),ctx.currentTime,.055);
    solo.src.playbackRate.setTargetAtTime(1.09-.18*clamp(x,0,1)+near*.08,ctx.currentTime,.07);

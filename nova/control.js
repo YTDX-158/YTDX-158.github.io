@@ -85,16 +85,16 @@ let cooldown=0;addEventListener('wheel',e=>{if(e.ctrlKey||player.open||inTransit
 function play(items,k){
  if(!items.length)return;window.dispatchEvent(new Event('before-show'));queue=items;current=(k+queue.length)%queue.length;const f=queue[current];
  if(player.open)window.swapFrame?.();
- const opening=!player.open,origin=view==='atlas'?(body.classList.contains('surveying')?$('#lensPlay'):points[idx]?.el):document.activeElement?.closest('.file,.panel,.quick,.cell,#lensPlay')||(view==='reel'?$('.panel.current'):null);
+ const opening=!player.open,origin=view==='atlas'?(nearView()?$('#survey'):points[idx]?.el):document.activeElement?.closest('.file,.panel,.quick,.cell,#lensPlay')||(view==='reel'?$('.panel.current'):null);
  if(opening){player.returnTarget=origin;player.entryFilm=f}
  if(opening){player.showModal();sound.refresh()}
  player.style.setProperty('--light','url("'+new URL(poster(f),document.baseURI).href+'")');
  video.pause();player.classList.toggle('tall',!!f.vertical);player.scrollTop=0;
  $('#title').textContent=f.title;$('#credits').textContent=[f.duration,f.type,f.credit].filter(Boolean).join(' · ');$('#notes').textContent=f.note||'';
  $('#prev').disabled=$('#next').disabled=queue.length===1;$('#details').hidden=!f.detail;if(f.detail)$('#details').href='work/'+f.detail+'.html';$('#error').hidden=true;window.dispatchEvent(new CustomEvent('filmchange',{detail:f}));video.poster=poster(f);video.src=source(f);$('#error a').href=video.src;if(motion&&opening){
-  const box=player.getBoundingClientRect(),src=origin?.getBoundingClientRect();
+  const box=player.getBoundingClientRect(),src=view==='atlas'&&nearView()?sky.getBoundingClientRect():origin?.getBoundingClientRect();
   const x=src?src.x+src.width/2-box.left-box.width/2:0,y=src?src.y+src.height/2-box.top-box.height/2:0;
-  gsap.fromTo(player,{x,y,opacity:.4,scale:src?Math.min(.83,src.width/box.width):.84},{x:0,y:0,opacity:1,scale:1,ease:'power3.out',duration:.48,clearProps:'opacity,transform',overwrite:true})}
+  gsap.fromTo(player,{x,y,opacity:.4,scale:src?Math.min(.83,src.width/box.width):.84},{x:0,y:0,opacity:1,scale:1,ease:'power3.out',duration:view==='atlas'&&nearView()?.26:.48,clearProps:'opacity,transform',overwrite:true})}
  const start=$('#startFilm');start.hidden=true;
  const begin=()=>video.play().catch(e=>{
   if(!player.open||queue[current]!==f||e.name==='AbortError')return;
@@ -139,7 +139,8 @@ function announce(text){clearTimeout(noticeTimer);$('#notice').textContent=text;
 const looks=['深空蓝','日冕金','极光绿'];let hue=0;
 $('#spectrum').onclick=()=>{hue=(hue+1)%looks.length;body.dataset.color=hue;dispatchEvent(new Event('wave'));announce('光谱　/　'+looks[hue]);optics.flash();sound.cue('color')};
 let scans=0;
-$('#beacon').addEventListener('pointerenter',()=>{if(motion)optics.flash();setTimeout(()=>{if(view==='home'&&!inTransit&&$('#beacon').matches(':hover'))sound.cue('scan',.43)},185)});
+// 悬停只保留面罩本身的光学响应，键盘与点击仍走同一导航。
+$('#beacon').addEventListener('focus',()=>{if(motion&&$('#beacon').matches(':focus-visible'))optics.wake()});
 $('.brand').addEventListener('click',()=>{if(++scans%3===0){$('#spectrum').click();announce('隐藏信号　/　'+looks[hue]);if(motion)flight.warp(1.55)}});
 // 档案仅用两篇公开详情中已有的成片剧照，未人为模拟调色前后。
 const studies=[['tianxia-emei','emei-forest','emei-hero','四人团队 · 米兰设计周三等奖。素材接不上原分镜时，我重新安排镜头顺序，补齐缺失的画面，再完成剪辑和调色。'],['shaonian-yingxiongmeng','shaonian-classroom','shaonian-city','教室日常与幻想场景交替出现。这部 59 秒的短片，从写剧本、画分镜、生成影像到剪辑成片，都由我独立完成。']];
@@ -223,20 +224,24 @@ function orbit(now){
  orbitFrame=requestAnimationFrame(orbit);
 }
 function resumeOrbit(){if(!orbitFrame&&view==='atlas')orbitFrame=requestAnimationFrame(orbit)}
+let starPulses=[],lastStar=-Infinity;
 function selectStar(i,audible=false){
- if(!group.length)return;if(audible)stopDrift();idx=(i+group.length)%group.length;const f=group[idx];
+ if(!group.length)return;if(audible)stopDrift();const target=(i+group.length)%group.length;
+ if(audible&&idx===target){restSky();return}
+ for(const pulse of starPulses)pulse.cancel();starPulses=[];idx=target;const f=group[idx];
  points.forEach((p,j)=>{if(p.film)p.el.setAttribute('aria-pressed',j===idx)});
  $('#pick').textContent=f.title;$('#sector').classList.toggle('award',!!f.note?.includes('三等奖'));$('#desc').textContent=[f.vertical?'竖屏':'横屏',f.duration,f.type].join(' · ');
  $('#lensPlay img').src=poster(f);$('#lensPlay').classList.toggle('portrait',!!f.vertical);
  $('#sector').textContent=(f.note?.includes('三等奖')?'✧ ':'')+'STAR  /  '+pad(all.indexOf(f)+1);$('#west').disabled=$('#east').disabled=group.length<2;
- if(audible&&motion){
-  const p=points[idx],box=$('#inspect');
-  $('#lensPlay img').animate([{scale:'1.18',filter:'brightness(1.6) blur(3px)'},{scale:'1',filter:'none'}],{duration:510,easing:'cubic-bezier(.18,.75,.24,1)'});
-  box.animate([{translate:innerWidth>750?'15px 0':'0 9px',opacity:.72},{translate:'0 0',opacity:1}],{duration:380,easing:'ease-out'});
-  p.el.querySelector('b').animate([{scale:'1.24'},{scale:'1'}],{duration:580,easing:'ease-out'});
+ if(audible){
+  const now=performance.now(),steady=now-lastStar>330,p=points[idx];lastStar=now;restSky();
+  if(steady&&motion){
+   starPulses.push($('#lensPlay img').animate([{scale:'1.06',opacity:.84},{scale:'1',opacity:1}],{duration:245,easing:'ease-out'}));
+   if(!nearView())starPulses.push(p.el.querySelector('b').animate([{scale:'1.14'},{scale:'1'}],{duration:285,easing:'ease-out'}));
+  }
+  if(steady)sound.cue('star',films.indexOf(f),nearView()?0:p.el.getBoundingClientRect().x/innerWidth*1.6-.8);
+  focusStar(idx);
  }
- if(audible){restSky();focusStar(idx)}
- if(audible)sound.cue('star',films.indexOf(f),points[idx].el.getBoundingClientRect().x/innerWidth*1.6-.8);
  $('#seen').textContent='已看 '+group.filter(g=>watched.has(identity(g))).length+' / '+group.length;plot();
 }
 // 空位仅属于星图，不生成虚构的影片、封面、播放地址或观看记录。
@@ -249,7 +254,7 @@ function refreshAtlas(){
  }
  const visible=slots.filter(s=>by(s.film||s,filter)),n=visible.length;
  const layer=[Math.round(n*.22),Math.round(n*.33)];layer.push(n-layer[0]-layer[1]);
- bands=[.195,.31,.43];points=[];$('#stars').replaceChildren();sky.classList.add('dense');
+ bands=[.195,.31,.43];points=[];$('#stars').replaceChildren();sky.classList.add('dense');sky.classList.toggle('crowded',group.length>15);
  // 将前几部实际作品分散在不同轨道，编号和可播放次序仍与真实片单一致。
  const places=layer.flatMap((num,b)=>Array.from({length:num},(_,j)=>({radius:bands[b],a:j*Math.PI*2/num+b*.71})));
  let step=Math.round(n*.42);const gcd=(a,b)=>b?gcd(b,a%b):a;while(gcd(step,n)!==1)step++;

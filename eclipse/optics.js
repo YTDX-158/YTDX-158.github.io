@@ -56,21 +56,38 @@ const optics=(()=>{
   return exp(-length(v)*19.)*.53+exp(-abs(v.y)/(w+.053*aft)-aft*11.)*smoothstep(-.02,.018,-v.x)*1.54;
  }
  float beacon(vec2 p,vec2 pt){vec2 d=(p-pt)*vec2(3.,1.);return .002/(.001+length(d))+.5*exp(-length(d)*52.);}
- vec3 transit(vec3 skyColor,vec2 q,float glass){
+ // 舰体、双环和倒影共用贴图与当前转角，避免额外渲染场景。
+ vec4 vesselAt(vec2 p){
+  vec4 ship=texture2D(hull,p);
+  if(spinReady>.5&&p.x>.30334&&p.x<.63666){
+   vec4 wheel=texture2D(rotor,vec2(3.*p.x-.91,p.y));
+   ship=mix(ship,wheel,wheel.a);
+  }
+  return ship;
+ }
+ vec3 transit(vec3 skyColor,vec2 q,vec2 lens,float glass,vec3 sun){
   float age=passage.w,gain=smoothstep(1.9,3.8,age)*(1.-smoothstep(19.5,22.,age));
   vec2 p=(uv-passage.xy)*vec2(1.,ratio.y*3.)/passage.z+.5;
   vec3 bg=skyColor*(1.-.24*gain);
-  float nearGlass=exp(-abs(p.x-.132)*6.)*gain;
-  bg+=ice*glass*nearGlass*.36;
-  if(p.y<0.||p.y>1.||p.x<-.43||p.x>1.)return bg;
-  vec4 vessel=texture2D(hull,p);
-  if(spinReady>.5&&p.x>.30334&&p.x<.63666){
-   vec4 wheel=texture2D(rotor,vec2(3.*p.x-.91,p.y));
-   vessel=mix(vessel,wheel,wheel.a);
+  float exhaust=exp(-abs(p.x-.132)*8.)*gain;
+  bg+=ice*glass*exhaust*.22;
+  if(glass>0.){
+   // 面罩为凸面，沿镜面水平翻转；倒影随航程穿过玻璃上部。
+   vec2 curved=lens*(1.+.19*dot(lens,lens));
+   vec2 mirror=vec2(.5-(curved.x+(passage.x-.57)*2.55)*.64,.5+(curved.y+.32)*2.28);
+   if(all(greaterThan(mirror,vec2(0.)))&&all(lessThan(mirror,vec2(1.)))){
+    vec4 ghost=vesselAt(mirror);
+    float drive=exp(-length((mirror-vec2(.122,.60))*vec2(2.5,1.))*9.);
+    bg+=glass*gain*(ghost.rgb*ghost.a*vec3(.24,.41,.54)+ice*drive*.43);
+   }
   }
+  if(p.y<0.||p.y>1.||p.x<-.43||p.x>1.)return bg;
+  vec4 vessel=vesselAt(p);
   float sweep=exp(-abs(p.x-.035*p.y-1.06+(age-5.)*.134)*20.);
   vec3 plate=vessel.rgb*vec3(.72,.83,1.)*(.81+.41*sweep+.17*(1.-p.y));
-  plate+=vec3(.18,.34,.47)*sweep;
+  plate*=mix(vec3(1.),sun,.28);
+  plate+=mix(vec3(.18,.34,.47),sun,.32)*sweep;
+  plate+=sun*.12*smoothstep(.56,.94,uv.x)*(1.-p.y);
   float heat=jet(p,vec2(.141,.635),.013)+jet(p,vec2(.105,.574),.012)+jet(p,vec2(.128,.455),.009)+jet(p,vec2(.132,.757),.008);
   vec3 aura=vec3(.09,.5,1.)*heat*(.66+.06*sin(age*16.)+.32*smoothstep(12.,17.,age));
   aura+=vec3(1.,.085,.015)*(.16+.84*pow(max(0.,cos(age*5.)),16.))*(beacon(p,vec2(.603,.113))+beacon(p,vec2(.27,.234)));
@@ -92,10 +109,12 @@ const optics=(()=>{
  vec3 core(vec2 p){
   float d=length(p);
   p=mat2(.9741205,.22603,-.22603,.9741205)*p;
+  vec2 observer=p;
   p.y/=cos(orbitView.x);p/=max(.55,1.+p.y*.1675*sin(orbitView.x));
   float r=length(p),a=atan(p.y,p.x)-orbitView.y*2.45;
   // 屏幕向下为正。花纹、色带跟随星图转角，亮度只做微弱呼吸。
-  float spiral=sin(a*2.+3.6*log(r+.018));
+  // 内快外慢；差速只作用于盘内细节，保留旋臂轮廓。
+  float spiral=sin(a*2.+3.6*log(r+.018)+.32*sin(5.*a-orbitView.y*1.8+38.*r));
   float dust=noise(vec2(spiral*3.,r*48.))+noise(vec2(spiral*6.,r*137.))*.43;
   dust*=1.+.035*sin(t*1.4);
   vec3 c=mix(ice,pink,.5+.5*sin(a+.4));
@@ -112,6 +131,13 @@ const optics=(()=>{
   }
   // 将快速旋臂限定在内盘，避免它的余光盖过外侧慢速星云。
   float inner=1.-smoothstep(.18,.34,r);
+  float nearSide=smoothstep(-.035,.045,observer.y);
+  float side=clamp(observer.x/.14,-1.,1.);
+  // 背盘在暗核上缘弯折成一条次像，正面盘略亮。
+  float lensed=length(observer*vec2(.84,1.));
+  float arch=exp(-abs(lensed-.109)*154.)*(1.-nearSide)*smoothstep(.082,.10,d);
+  belt*=mix(.7,1.06,nearSide)*(1.-.34*side);
+  mist+=vec3(.37,.72,1.)*arch*(.57-.22*side);
   vec3 glow=mix(vec3(.4,.64,1.),c,inner);
   return mist+glow*(halo+belt*2.4*inner)*mask+vec3(.55,.88,1.)*(.0019/(.0018+abs(d-.088))+.002/(.002+abs(r-.134))*mask)+vec3(.09,.18,.34)*(1.-smoothstep(.015,.085,d));
  }
@@ -134,16 +160,19 @@ const optics=(()=>{
   q-=mask*(aim*.012+drift*.56+vec2(.003*sin(32.*v.y+t),0.));
   vec3 col=texture2D(sky,q).rgb;
   if(q.y<0.)col=mix(col,texture2D(sky,vec2(.07+uv.x*.21,-q.y)).rgb,smoothstep(0.,.045,-q.y));
-  if(mask>0.){
+  if(length(v)<.45){
   vec2 reflectUV=vec2(.18,.37)+lens*vec2(.11,.107)-aim*.057+vec2(.041*sin(.32*t),.019*cos(.39*t));
   // The three core highlights follow the exact angular phase of their satellites.
   for(int j=0;j<3;j++){
    float a=2.83+float(j)*2.094395+.134*t;
    vec3 crystal=site(a,rig.z);
+   vec2 delta=v-imageOf(crystal);
+   float bounce=max(0.,1.-dot(delta,delta)*52.);
+   col+=mix(ice,pink,.5+.5*sin(float(j)*4.))*bounce*bounce*max(0.,sin(a))*.23*helmet(q);
    vec2 spot=rot(.446)*(imageOf(crystal)-rig.xy)*vec2(1.61,2.68);vec2 d=lens-spot;
    col+=mask*mix(ice,pink,.5+.5*sin(a*3.))*(.15*exp(-18.*dot(d,d))+.34*exp(-47.*length(d)))*smoothstep(-.12,.44,sin(a));
   }
-  col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56);
+  if(mask>0.)col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56);
   }
   // 四种光照使用同一份原画，亮度主要作用于轮廓亮部和地平线。
   vec3 sun=solar<.5?vec3(1.,.59,.29):solar<1.5?vec3(.55,.89,1.):solar<2.5?vec3(1.,.25,.13):vec3(.29,.47,1.);
@@ -155,7 +184,7 @@ const optics=(()=>{
   col+=sun*(.015+.027*warm+.015*energy+.115*burst)/(.067+dist)*(.32+.68*smoothstep(.02,.67,lum));
   col+=sun*(.5*burst+energy*.12)*mask;
   if(solar>2.5)col*=vec3(.94,.94,1.05);
-  if(passage.z>0.)col=transit(col,q,mask);
+  if(passage.z>0.)col=transit(col,q,lens,mask,sun);
   if(mask>0.){
   float line=abs(lens.y+.064*cos(lens.x*3.+t*.7)+.08*aim.y);
   float sweep=abs(fract((lens.x+lens.y*.32)*.21-t*.18)-.5);
@@ -343,13 +372,16 @@ const optics=(()=>{
    gl.activeTexture(gl.TEXTURE0);uploaded=true;
   }
   gl.uniform1f(loc.spinReady,spin?1:0);
-  // Project a straight outbound course. Depth changes both scale and screen velocity.
-  const age=(performance.now()-started)/1000,u=(age-2.2)/18.8,aspect=innerHeight/innerWidth;
-  const depth=1+.22*(u-.52),progress=u*1.106/depth;
-  const span=Math.min(petite?1.62:1.055,aspect*1.56),width=span/depth;
-  const x=progress+(progress-.5)*span*.93-.04,y=(petite?.26:.323)-progress*(petite?.05:.109)+.006*pitch;
-  gl.uniform4f(loc.passage,x,y,width,age);
+  const age=(performance.now()-started)/1000;
+  const {x,y,width}=voyagePose(age);gl.uniform4f(loc.passage,x,y,width,age);
  }
+ // 同一条航线驱动投影、机器人视线和现有引擎声的左右移动。
+ function voyagePose(age){
+  const u=(age-2.2)/18.8,depth=1+.22*(u-.52),progress=u*1.106/depth;
+  const span=Math.min(petite?1.62:1.055,innerHeight/innerWidth*1.56);
+  return {x:progress+(progress-.5)*span*.93-.04,y:(petite?.26:.323)-progress*(petite?.05:.109)+.006*pitch,width:span/depth};
+ }
+ function shipX(age,point=.5){const p=voyagePose(age);return p.x+(point-.5)*p.width}
  const rig=new Float32Array(4);let bank=0;
  function alignRing(){
   const yaw=.027*turn+.014*Math.sin(phase*.49)+.016*lock;
@@ -425,5 +457,5 @@ const optics=(()=>{
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;delete canvas.dataset.ready});canvas.addEventListener('webglcontextrestored',()=>{src='';setup();measure()});
  if(gl)try{setup()}catch(e){console.warn('光学层回退',e.message)}
  addEventListener('resize',measure);addEventListener('resolution',measure);measure();
- return {wake,prepare,set voyage(at){started=at;wake()},get voyage(){return started},set gravity(x){gravity=x;wake()},set sun(x){solar=x;wake()},set energy(x){energy=x},set burst(x){burst=x;wake()},flash(){light=1;wake()},set map(r){mapBox=r;wake()},set travel(v){amount=v;wake()},pause(stop){frozen=stop;if(stop)turn=pitch=light=lock=0;wake()}};
+ return {wake,prepare,shipX,set voyage(at){started=at;wake()},get voyage(){return started},set gravity(x){gravity=x;wake()},set sun(x){solar=x;wake()},set energy(x){energy=x},set burst(x){burst=x;wake()},flash(){light=1;wake()},set map(r){mapBox=r;wake()},set travel(v){amount=v;wake()},pause(stop){frozen=stop;if(stop)turn=pitch=light=lock=0;wake()}};
 })();

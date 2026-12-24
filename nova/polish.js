@@ -70,12 +70,27 @@
  function clear(){clearTimeout(delay);clearTimeout(timer);finish.hidden=restart.hidden=next.hidden=buffer.hidden=true;player.classList.remove('quiet')}
  function wait(){clearTimeout(delay);delay=setTimeout(()=>{if(player.open&&!video.paused&&video.readyState<3&&!video.error)buffer.hidden=false},520)}
  function ready(){clearTimeout(delay);buffer.hidden=true}
- function lights(){player.classList.remove('quiet');clearTimeout(timer);
+ let px=0,py=0;
+ function lights(e){
+  if(e?.type==='pointermove'){
+   if(e.pointerType==='mouse'&&Math.hypot(e.clientX-px,e.clientY-py)<7)return;
+   px=e.clientX;py=e.clientY;
+  }
+  player.classList.remove('quiet');clearTimeout(timer);
   if(motion&&!video.paused&&player.classList.contains('auditorium'))timer=setTimeout(()=>{if(!video.paused&&!video.ended)player.classList.add('quiet')},2400)
  }
  for(const name of ['pointermove','pointerdown','keydown','focusin','click'])player.addEventListener(name,lights);
+ player.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||e.target.isContentEditable||e.target.closest('input,select,textarea')||document.fullscreenElement)return;
+  const k=e.key.toLowerCase();if(!['j','k','l','f'].includes(k))return;
+  e.preventDefault();
+  if(k==='f'){if(!e.repeat)$('#theater').click();return}
+  if(video.error||!video.readyState)return;
+  if(k==='k'){if(!e.repeat){if(video.paused)video.play().catch(()=>{});else video.pause()}return}
+  if(Number.isFinite(video.duration))video.currentTime=Math.min(video.duration,Math.max(0,video.currentTime+(k==='j'?-5:5)));
+ });
  chain.onclick=()=>{continuous=!continuous;left=queue.length-1-(queue===doubleBill?current:0);chain.setAttribute('aria-pressed',continuous);chain.textContent=continuous?'连播中':'连播'};
- addEventListener('before-show',()=>{remember();clear()});
+ addEventListener('before-show',()=>{remember();clear();$('.returnLight')?.remove()});
  addEventListener('filmchange',e=>{
   film=e.detail;if(!advance)left=queue.length-1;advance=false;mark=0;
   if(queue===doubleBill)left=queue.length-current-1;
@@ -114,12 +129,14 @@
  },{passive:false});
  video.addEventListener('touchcancel',()=>swipe=null);
  // 原生 close 也能走同一条清理路径；回到原来的星点或片卡。
+ let lastExit=-Infinity;
  player.addEventListener('close',()=>{
-  if(player.open)return;const last=film;remember();clear();film=null;
+  if(player.open)return;const rapid=performance.now()-lastExit<3600;lastExit=performance.now();const last=film;remember();clear();film=null;
   if(restoreChain!==null){continuous=restoreChain;restoreChain=null;chain.setAttribute('aria-pressed',continuous);chain.textContent=continuous?'连播中':'连播'}
   swipe=null;
   const target=player.returnTarget;player.returnTarget=null;
   if(target?.isConnected&&target.offsetWidth){
+   if(rapid||target.id==='survey'){target.focus({preventScroll:true});return}
    if(motion&&last&&player.entryFilm===last&&body.dataset.quality!=='0'){
     const r=target.getBoundingClientRect(),thumb=artwork(last);thumb.className='returnLight';body.append(thumb);
     const dx=r.left+r.width/2-innerWidth/2,dy=r.top+r.height/2-innerHeight/2;
@@ -162,12 +179,13 @@
  const bot=$('#guideBot');let timer,look,hops=[];
  function react(kind,duration){clearTimeout(timer);bot.dataset.interest=kind;timer=setTimeout(()=>delete bot.dataset.interest,duration)}
  bot.addEventListener('poke',()=>{if(motion)react('film',680)});
- let returnFlight;
+ let returnFlight,lastReturn=-Infinity;
  function land(){returnFlight?.cancel();returnFlight=null}
  for(const ev of ['motionchange','room','before-show'])addEventListener(ev,land);
  bot.addEventListener('pointerdown',land);
  player.addEventListener('close',()=>{
   if(!motion||player.open||!bot.offsetWidth||!$('#coach').hidden||body.dataset.quality==='0')return;
+  if(performance.now()-lastReturn<45000)return;lastReturn=performance.now();
   land();react('return',720);
   returnFlight=bot.animate([{translate:'38px 45px'},{translate:'-5px -9px',offset:.66},{translate:'0 0'}],{duration:540,easing:'ease-out'});
  });

@@ -18,8 +18,9 @@
   });
  }
  function stop(){clearTimeout(delay);if(!clip.hasAttribute('src'))return;clip.pause();clip.removeAttribute('src');clip.remove();clip.load()}
- function preview(item=active){stop();if(view!=='matrix'||!previews||player.open||document.hidden||layout==='type')return;
-  delay=setTimeout(()=>{const f=films[item];slots[item].append(clip);clip.src=source(f);clip.play().catch(e=>{if(e.name!=='AbortError'){announce('预览暂不可用，可直接播放');stop()}})},260)
+ const canPreview=()=>view==='matrix'&&previews&&!player.open&&!document.hidden&&layout!=='type';
+ function preview(item=active){stop();if(!canPreview())return;
+  delay=setTimeout(()=>{if(!canPreview()||slots[item].inert)return;const f=films[item];slots[item].append(clip);clip.src=source(f);clip.play().catch(e=>{if(e.name!=='AbortError'){announce('预览暂不可用，可直接播放');stop()}})},260)
  }
  // 40 块玻璃屏按四个字母骨架排列。
  const letters=[[[0,0],[1,1],[2,2],[3,1],[4,0],[2,3],[2,4],[2,5],[2,6]],[[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[2,2],[2,3],[2,4],[2,5],[2,6]],[[0,0],[0,1.5],[0,3],[0,4.5],[0,6],[1.5,0],[3,1],[3.5,3],[3,5],[1.5,6]],[[0,0],[1,1.5],[2,3],[3,4.5],[4,6],[4,0],[3,1.5],[1,4.5],[0,6],[2,3.3]]].flatMap((arr,i)=>arr.map(([x,y])=>[x+i*6-11,y-3]));

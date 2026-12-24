@@ -32,3 +32,15 @@ body:not(.still):not([data-quality="0"]) button:hover>.edgeSpark{opacity:1}
 #sky #core{min-width:30px}
 #resetSky{font-variant-numeric:tabular-nums}
 @media(max-width:540px){#atlas #guide{font-size:clamp(9px,2.72vw,11px);letter-spacing:0}}
+
+/* 仅收窄密集星图的标记，保留按钮的点击范围。 */
+@media(max-width:760px){
+ #sky.dense.crowded .starNode:enabled[aria-pressed=false] b{width:16px;height:16px;padding-top:16px;font-size:9px}
+ #sky.dense.crowded .starNode:enabled[aria-pressed=false] b:after{inset:-2px}
+}
+/* 只在宽屏竖片的影院留白处反射静态封面色。 */
+@media(min-width:900px) and (min-aspect-ratio:4/3){
+ body:not([data-quality='0']) .auditorium.tall #projection:before{content:'';position:absolute;pointer-events:none;z-index:-1;inset:5% -38%;background:var(--light) center/cover;filter:blur(48px) saturate(1.25);opacity:.2;mask:linear-gradient(90deg,#000,transparent 23% 77%,#000)}
+}
+/* 影院记住上次模式，但关闭后的 dialog 必须退出布局与点击命中。 */
+#player:not([open]){display:none}

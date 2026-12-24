@@ -86,33 +86,52 @@ function mountModels(){
   announce('巡航机　/　Y–06');sound.cue('flight',-.92);wake();
  };
  // 每部真片对应一颗旋转球体，空位继续由无交互的灰点表示。
- const survey=$('#survey'),planetSlots=new Map();let approach=0,lastPoints;
+ const survey=$('#survey'),planetSlots=new Map();let approach=0,lastPoints,dragTurn=0,dragTilt=0;
  let planets;
  function makePlanet(f,i){
   const obj=group3(orbs),color=[0xffa338,0x4ac7ff,0xff76bc,0x6bffe0,0x9474ff][i%5];
-  const mat=new T.ShaderMaterial({uniforms:{pigment:{value:new T.Color(color)},seed:{value:i*7.8},kind:{value:i%8}},vertexShader:`varying vec3 pos,n;void main(){pos=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`varying vec3 pos,n;uniform vec3 pigment;uniform float seed,kind;
+  const mat=new T.ShaderMaterial({uniforms:{pigment:{value:new T.Color(color)},seed:{value:i*7.8},kind:{value:i%8},detail:{value:0},weather:{value:0}},vertexShader:`varying vec3 pos,n;void main(){pos=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec3 pos,n;uniform vec3 pigment;uniform float seed,kind,detail,weather;
    float strata(vec3 p){return sin(p.y+sin(p.z*1.3+seed)+sin(p.x*.9+p.y*.3));}
    void main(){
     vec3 v=normalize(n);float sunlight=dot(v,normalize(vec3(-.61,.64,.42)));
     float gas=sin(40.*pos.y+1.3*strata(pos*6.)+.45*strata(pos*19.));
     float land=strata(pos*6.)+.46*strata(pos*18.)+.24*strata(pos*43.)+.13*strata(pos*100.);
+    float cloud=0.,ocean=0.;
+    if(detail>0.){
+     vec3 q=normalize(pos);float t=weather*.037;
+     vec3 air=vec3(mat2(cos(t),sin(t),-sin(t),cos(t))*q.xz,q.y).xzy;
+     float folds=strata(q*28.+land*1.4)+.47*strata(q*74.+gas)+.22*strata(q*164.);
+     land+=detail*.29*folds;
+     if(kind==1.||kind==6.){
+      cloud=detail*smoothstep(.6,1.56,strata(air*9.)+.53*strata(air*26.)+.28*strata(air*71.));
+      ocean=detail*(1.-smoothstep(-.11,.04,land))*(1.-smoothstep(.56,.9,q.y*q.y));
+     }
+     if(kind==3.||kind==0.||kind==5.){
+      float vortex=length((air-vec3(.25,-.23,.94))*vec3(1.,2.4,1.));
+      float eye=1.-smoothstep(.06,.37,vortex);
+      gas=mix(gas,sin(40.*q.y+1.65*strata(air*6.)+.32*folds+eye*4.)+.44*eye*cos(49.*vortex-t*4.),detail);
+     }
+    }
     vec3 albedo=mix(pigment*.41,min(pigment*1.45+.32,vec3(1.)),.5+.23*land+.18*gas);
     if(kind==1. || kind==6.)albedo=mix(vec3(.016,.076,.23),pigment,smoothstep(-.1,.1,land))+.49*smoothstep(.65,1.,pos.y*pos.y+.26*land);
     if(kind==2. || kind==7.)albedo=mix(pigment*.17,vec3(.97,.84,1.),smoothstep(-1.,1.,land));
     if(kind==3.)albedo=mix(vec3(.018,.1,.15),pigment,.44+.53*gas);
     if(kind==4.)albedo=vec3(.19,.1,.28)+.12*land;
+    albedo=mix(albedo,vec3(.86,.94,1.),.83*cloud);
     float rim=pow(1.-max(0.,v.z),2.7);
     vec3 c=albedo*(.085+.94*max(0.,sunlight))+.22*pow(max(0.,dot(v,normalize(vec3(-.38,.4,.82)))),18.)+rim*mix(pigment,vec3(.65,.91,1.),.59);
     if(kind==4.)c+=vec3(1.,.31,.038)*(1.-smoothstep(.012,.108,abs(land)));
+    c+=.64*ocean*(1.-cloud)*pow(max(0.,dot(v,normalize(vec3(-.37,.39,.84)))),96.);
+    c+=detail*rim*vec3(.31,.62,.9)*smoothstep(-.56,.43,sunlight);
     gl_FragColor=vec4(c,1.);}`});
   const globe=mesh(obj,planetGeo,mat,0,0,0);
   if(f.detail||i%8===5){
    const hoop=halo(obj,i===0?gold:neon,0,0,0,1.38,.028);hoop.rotation.set(1.27,.3,.4);
    halo(obj,alloy,0,0,0,1.29,.018).rotation.copy(hoop.rotation);
   }
-  if(i%8!==4)ball(obj,i%8===2?tangerine:alloy,1.32,.46,.12,i%8===2?.32:.12,i%8===2?.32:.12,i%8===2?.32:.12);
-  return {obj,globe,f};
+  const moon=i%8!==4&&ball(obj,i%8===2?tangerine:alloy,1.32,.46,.12,i%8===2?.32:.12,i%8===2?.32:.12,i%8===2?.32:.12);
+  return {obj,globe,f,moon,spin:.13+(i*7%11)*.014};
  }
  function resize(){renderer.setPixelRatio(Math.min(1.8,devicePixelRatio,2100/innerWidth)*(window.novaScale||1));renderer.setSize(innerWidth,innerHeight,false);cam.right=innerWidth;cam.bottom=-innerHeight;cam.top=0;cam.updateProjectionMatrix();wake()}
  function wake(){dirty=true;if(!raf)raf=requestAnimationFrame(draw)}
@@ -124,6 +143,10 @@ function mountModels(){
   const docked=lab&&inspectShip,cruise=view==='home'&&!inTransit;
   robot.visible=lab?!inspectShip:bot.offsetWidth>0;ship.visible=(cruise&&optics.voyage===null)||docked;orbs.visible=map;
   if(!lab&&vessel.metal.wireframe)lines(false);
+  if(cruise){
+   const tint=({dawn:0xffe1c4,dusk:0xffbea4,night:0xb6d5ff})[body.dataset.sun]||0xe9f7ff;
+   shell.color.setHex(tint);
+  }else shell.color.setHex(0xe9f7ff);
   const age=optics.voyage===null?-1:(now-optics.voyage)/1000;
   for(const [i,craft] of escorts.entries()){
    const u=(age-13.75-i*.94)/(i?1.48:1.78);
@@ -150,7 +173,12 @@ function mountModels(){
    if(motion&&!lab){
     const curious=bot.dataset.interest==='film',fleet=body.dataset.phenomenon==='fleet';
     if(curious){robot.rotation.z-=.26;robot.position.x-=scale*.19;robot.rotation.x+=.22}
-    if(fleet&&!held){const attention=smooth(clamp(age/1.6))*smooth(clamp((22-age)/2));robot.rotation.y+=((clamp(age/19)-.5)*1.6-robot.rotation.y)*attention;robot.rotation.x-=.54*attention}
+    if(fleet&&!held&&!asleep&&$('#coach').hidden){
+     const attention=smooth(clamp((age-3)/2))*smooth(clamp((19-age)/2));
+     const gaze=Math.atan2(optics.shipX(age)-x/innerWidth,.72);
+     robot.rotation.y+=(gaze-robot.rotation.y)*attention;robot.rotation.x+=(-.49-robot.rotation.x)*attention;
+     robot.rotation.z+=.09*attention*gaze;
+    }
     if(bot.dataset.interest==='dizzy')robot.rotation.z+=.41*Math.sin(clock3*11);
     robot.rotation.x+=asleep?.46:held?-.32:0;
     robot.rotation.z+=held?.31*Math.sin(clock3*21):mood==='cross'?.15*Math.sin(clock3*16):mood==='happy'?.16*Math.sin(clock3*7):0;
@@ -223,15 +251,22 @@ function mountModels(){
    planets??=films.map(makePlanet);
    if(lastPoints!==points){lastPoints=points;planetSlots.clear();for(const p of points)if(p.film)planetSlots.set(p.film,p)}
    const r=sky.getBoundingClientRect(),close=body.classList.contains('surveying');
-   approach=close?(motion?Math.min(1,approach+dt*2.1):1):0;
-   const u=smooth(approach);
-   for(const {obj,f,globe} of planets){
+   if(close){
+    dragTurn=deltaArc(angle-(sky.surveyOrigin??angle));dragTilt=tilt;
+   }
+   approach=motion?clamp(approach+dt*(close?2.8:-3.8)):Number(close);
+   const u=smooth(approach),compact=group.length>15&&r.width<620;
+   for(const {obj,f,globe,moon,spin} of planets){
     const p=planetSlots.get(f),selected=f===group[idx];obj.visible=!!p&&(!close||selected);if(!obj.visible)continue;
-    obj.position.set(r.x+p.x*(1-u)+r.width*.5*u,-r.y-p.y*(1-u)-r.height*.49*u,40);
-    obj.scale.setScalar((innerWidth<700?11:16)*p.k*(selected?1.22:1)*(1-u)+Math.min(r.width,r.height)*.257*u);
-    globe.geometry=close?detailGeo:selected?ballGeo:planetGeo;
-    globe.rotation.y=clock3*.31+(close?angle*1.5:0);
-    obj.rotation.z=-.228;obj.rotation.x=(tilt-.72)*(close?1.4:.72);
+    const k=selected?u:0,rad=(innerWidth<700?11:16)*p.k*(selected?1.22:compact?.68:1);
+    obj.position.set(r.x+p.x*(1-k)+r.width*.5*k,-r.y-p.y*(1-k)-r.height*.49*k+Math.min(32,r.height*.05)*4*k*(1-k),40+60*k);
+    obj.scale.setScalar(rad*(1-k)+Math.min(r.width,r.height)*(innerWidth<700?.228:.257)*k);
+    globe.geometry=k>.08?detailGeo:selected?ballGeo:planetGeo;
+    globe.rotation.y=clock3*spin+dragTurn*k;
+    globe.material.uniforms.detail.value=body.dataset.quality==='0'?0:k;
+    globe.material.uniforms.weather.value=clock3;
+    obj.rotation.z=-.228;obj.rotation.x=(tilt-.72)*.72*(1-k)+(dragTilt-.72)*1.4*k;
+    if(moon){moon.visible=selected||!compact;const a=.1+clock3*spin*.39;moon.position.set(1.39*Math.cos(a),.46*Math.cos(a)+.35*Math.sin(a),1.39*Math.sin(a))}
    }
    if(!survey.hidden)survey.disabled=!group.length;
   }else approach=0;

@@ -9,6 +9,7 @@ function novaInterval(now,ambient=false){
  if(b.classList.contains('outbound'))return min;
  if(b.dataset.phenomenon)return ambient?Math.max(31,min):min;
  if(now<activeUntil||b.classList.contains('tracking')||b.classList.contains('surveying'))return min;
+ if(ambient&&now-activeUntil>25000)return Math.max(min,1000/15);
  return Math.max(min,ambient?50:1000/24);
 }
 // Carry fractional frame time across refreshes: a 120/165 Hz panel need not

@@ -24,10 +24,10 @@
  skyTime();setInterval(skyTime,30000);
  // 一次只接收一个信号；切舱、切后台和主动停止都废弃在途的异步召唤。
  const call=$('#voyager'),caption=call.querySelector('span');
- let serial=0,pending=false,nextPass=0,firstSignal=true;
+ let serial=0,pending=false,autoSeen=false;
  function clearEvent(){
   ++serial;pending=false;caption.textContent='召唤远航者号';
-  clearTimeout(eventEnd);lightEvent?.kill();optics.burst=0;delete body.dataset.phenomenon;
+  clearTimeout(eventEnd);lightEvent?.kill();optics.burst=0;delete body.dataset.phenomenon;delete body.dataset.ambientPass;
   if(optics.voyage!==null){optics.voyage=null;dispatchEvent(new Event('fleetEnd'));rest()}
  }
  function home(){return view==='home'&&!inTransit&&!document.hidden&&!player.open}
@@ -41,15 +41,15 @@
    return;
   }
   if(ticket!==serial||!home()||!motion)return;
-  pending=false;caption.textContent='结束过境';nextPass=performance.now()+240000;
+  pending=false;caption.textContent='结束过境';autoSeen=true;
   clearTimeout(snooze);if(bot.dataset.mood==='sleep')calm();
-  body.dataset.phenomenon='fleet';optics.voyage=performance.now();
-  dispatchEvent(new Event('voyager'));announce('远航者号　/　正在通过本站');
+  body.dataset.phenomenon='fleet';if(!manual)body.dataset.ambientPass='yes';optics.voyage=performance.now();
+  dispatchEvent(new Event('voyager'));if(manual)announce('远航者号　/　正在通过本站');
   eventEnd=setTimeout(clearEvent,22000);
  }
  call.onclick=()=>{
   showMenu(false);phase.focus({preventScroll:true});
-  if(pending||optics.voyage!==null){clearEvent();announce('通讯结束　/　恢复巡航')}
+  if(pending||optics.voyage!==null){autoSeen=true;clearEvent();announce('通讯结束　/　恢复巡航')}
   else summon(true);
   schedule();
  };
@@ -57,18 +57,19 @@
   if(!home()||(!manual&&!motion))return;
   if(!manual){
    if(pending||optics.voyage!==null||sound.occupied?.()||performance.now()<activeUntil||body.classList.contains('tracking'))return;
-   const chance=firstSignal?.32:.085;firstSignal=false;
-   if(performance.now()>nextPass&&Math.random()<chance){summon(false);return}
+   // 页面停留期间最多一次自动过境；省流、低画质和窄屏仅允许手动召唤。
+   if(!autoSeen&&innerWidth>780&&!navigator.connection?.saveData&&body.dataset.quality!=='0'&&Math.random()<.24){summon(false);return}
   }
   clearEvent();let n;
-  do{n=Math.random()<.09?3:Math.floor(Math.random()*3)}while(n===lastEvent);
+  n=manual?(Math.random()<.09?3:Math.floor(Math.random()*3)):Math.floor(Math.random()*2);
+  if(n===lastEvent)n=(n+1)%(manual?3:2);
   lastEvent=n;
   const type=['solar','rain','transmission','warp'][n];
   body.dataset.phenomenon=type;
-  announce(['日冕风暴　/　舷窗已调光','流星雨　/　来自英仙座方向','收到远方信号　·　试试星图中央的黑洞','跃迁尾迹　/　时空短暂弯曲'][n]);
-  sound.cue(['sunflare','shower','signal','jump'][n],2);
+  if(manual)announce(['日冕风暴　/　舷窗已调光','流星雨　/　来自英仙座方向','收到远方信号　·　试试星图中央的黑洞','跃迁尾迹　/　时空短暂弯曲'][n]);
+  if(manual)sound.cue(['sunflare','shower','signal','jump'][n],2);
   if(motion){
-   if(type==='solar'||type==='transmission'){const a={value:0};lightEvent=gsap.to(a,{value:n===0?1:.4,duration:1.65,repeat:1,yoyo:true,ease:'sine.inOut',onUpdate(){optics.burst=a.value}})}
+   if(type==='solar'||type==='transmission'){const a={value:0};lightEvent=gsap.to(a,{value:manual?(n===0?1:.4):.16,duration:1.65,repeat:1,yoyo:true,ease:'sine.inOut',onUpdate(){optics.burst=a.value}})}
    if(type==='warp'){flight.warp(1.8);optics.flash()}
   }
   eventEnd=setTimeout(clearEvent,7100);
@@ -76,7 +77,7 @@
  function schedule(){
   clearTimeout(eventTimer);
   if(!home()||!motion)return;
-  eventTimer=setTimeout(()=>{if(menu.hidden&&$('#coach').hidden)trigger();schedule()},19000+Math.random()*26000);
+  eventTimer=setTimeout(()=>{if(menu.hidden&&$('#coach').hidden)trigger();schedule()},48000+Math.random()*36000);
  }
  addEventListener('leaveHome',clearEvent);
  $('#lens').addEventListener('webglcontextlost',clearEvent);
@@ -93,7 +94,7 @@
   if(e?.type==='pointermove'&&performance.now()-lastMove<380)return;
   lastMove=performance.now();clearTimeout(snooze);
   if(!motion||player.open||document.hidden||!bot.offsetWidth||optics.voyage!==null)return;
-  if(bot.dataset.mood==='sleep'){mood('wake');sound.cue('robot',1);clearTimeout(smile);smile=setTimeout(calm,1150)}
+  if(bot.dataset.mood==='sleep'){mood('wake');clearTimeout(smile);smile=setTimeout(calm,1150)}
   snooze=setTimeout(()=>{if(!hand&&!player.open&&motion&&$('#coach').hidden&&bot.offsetWidth)mood('sleep')},20000);
  }
  function release(e){
