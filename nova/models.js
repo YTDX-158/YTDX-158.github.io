@@ -43,8 +43,8 @@ function mountModels(){
  const wire=$('#wire'),explode=$('#explode');let separation=0,turn=.055,nod=.14,grip,follow=0,ptx=innerWidth*.5,pty=innerHeight*.5,clock3=0,raf=0,prev=0,dirty=true;
  const pressed=(el,v)=>el.setAttribute('aria-pressed',String(v));
  function lines(on){vessel.wire(on);guide.wire(on);pressed(wire,on)}
- function split(on){separation=+on;pressed(explode,on);sound.cue(on?'unseal':'seal');wake()}
- wire.onclick=()=>{lines(wire.getAttribute('aria-pressed')!=='true');sound.cue('scan',-.23);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{guide.reset();turn=inspectShip?-.52:.055;nod=inspectShip?.84:.14;lines(false);split(false)};lines(false);pressed(explode,false);
+ function split(on){if(on)guide.retry?.();separation=+on;pressed(explode,on);sound.cue(on?'unseal':'seal');wake()}
+ wire.onclick=()=>{guide.retry?.();lines(wire.getAttribute('aria-pressed')!=='true');sound.cue('scan',-.23);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{guide.reset();turn=inspectShip?-.52:.055;nod=inspectShip?.84:.14;lines(false);split(false)};lines(false);pressed(explode,false);
  const swap=$('#switchCraft');
  swap.onclick=()=>{
   inspectShip=!inspectShip;shipOpen=0;guide.mode(inspectShip);body.classList.toggle('yaShip',inspectShip);$('.spec p+p').textContent=inspectShip?'拖动旋转，查看机体细节。':'拖动旋转，点选表情与小仰互动。';
@@ -139,7 +139,8 @@ function mountModels(){
   }
   if(robot.visible){
    const rect=(lab?unit:bot).getBoundingClientRect(),x=rect.x+rect.width*.5,y=rect.y+rect.height*.5;
-   spread=lab?(motion?spread+(separation-spread)*(1-Math.exp(-dt*9)):separation):0;
+   const target=lab?(guide.expansion?.(separation)??0):0;
+   spread=lab&&motion&&Math.abs(target-spread)>.001?spread+(target-spread)*(1-Math.exp(-dt*9)):target;
    const size=Math.min(rect.width,rect.height),scale=lab?Math.min(rect.width/(465+160*spread),rect.height/(352+168*spread)):size/381;
    robot.position.set(x,-y+size*(lab?.014:.043)+(motion&&!grip?Math.sin(clock3*1.84)*scale*5:0),70);robot.scale.setScalar(scale);
    const dx=motion?(ptx-x)/innerWidth:0,dy=motion?(pty-y)/innerHeight:0;
