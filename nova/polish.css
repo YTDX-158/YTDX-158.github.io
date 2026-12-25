@@ -57,3 +57,16 @@ body:not(.has3d) :is(#explode,#wire,#spin){visibility:hidden}
 }
 @media(max-height:520px){#chain{font-size:12px;padding:3px 8px}#player .screenbar .signal{display:none}#player .screenbar{min-height:30px}}
 @media(max-width:365px){.pathsInfo button{font-size:12px;padding:7px 2px}#observatory .renderRow{gap:5px}}
+
+/* YA–01. Direct render while loading and on devices without WebGL. */
+body:not(.yaReady) #guideBot,body:not(.yaReady):not(.yaShip) #unit{background-image:url(ya.webp);background-repeat:no-repeat;background-size:contain;background-position:center 37%}
+body:not(.yaReady):not(.yaShip) #unit{background-size:contain;background-position:center}
+body:not(.yaReady):not(.yaShip) #unit:after{content:none}
+body.flat .spec p+p{display:none}
+body.flat .spec:after{content:'静态预览 · 航站引导员';display:block;color:var(--ice);font-size:13px;margin-top:10px}
+body:not(.yaReady):not(.yaShip) #unit{cursor:default}
+body:not(.yaReady):not(.yaShip) :is(#wire,#explode,#spin),body:not(.yaReady) #expressions{display:none}
+#expressions:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:13px 0 0}
+#expressions button{margin:0;padding:8px 11px;border-radius:18px;font-size:13px;background:#0b203c;color:#cfeaff}
+#expressions button:is(:hover,:focus-visible,[aria-pressed=true]){color:#fff1da;border-color:#ffaa61;background:#a6532847}
+@media(max-width:760px),(max-height:600px){#expressions:not([hidden]){gap:4px;margin-top:7px}#expressions button{padding:6px 7px;font-size:12px}}

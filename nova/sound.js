@@ -2,6 +2,15 @@
 // 新星航站 / 01  声源按操作触发。正片使用独立的原生播放器，不接入这里的混音总线。
 function createSoundstage(){
  const cuts={"key0":[0,0.115],"key1":[0.235,0.02422],"key2":[0.37922,0.02594],"lock0":[0.52516,0.21],"lock1":[0.85516,0.21],"lock2":[1.18516,0.18331],"iron0":[1.48847,0.31],"iron1":[1.91847,0.31],"hatch0":[2.34847,0.54],"hatch1":[3.00847,0.54],"radio0":[3.66847,0.52],"radio1":[4.30847,0.52],"warp":[4.94847,1.19],"pass":[6.25847,3],"rail":[9.37847,0.38],"vent":[9.87847,0.58],"gate":[10.57847,0.82],"bell":[11.51847,2.75],"felt":[14.38847,2.75],"cabin":[17.25847,6.4],"silk":[23.77847,6.4]};
+ // YA–01 I3 A1 晶露短尾。切点以 48 kHz 采样计；保留空间轨，不再加航站混响。
+ const yaCuts=[[0,39984],[44784,62064],[111648,31958],[148406,36624],[189830,48144],[242774,24312],[271886,38064],[314750,86064]];
+ let yaBank,yaLoading;
+ function loadYa(){
+  if(yaBank||yaLoading)return;
+  yaLoading=fetch('nova/ya-a1.mp3?v=34').then(r=>{if(!r.ok)throw Error('YA');return r.arrayBuffer()})
+   .then(bytes=>ctx.decodeAudioData(bytes)).then(b=>{if(b.duration>=8.35)yaBank=b})
+   .catch(()=>{}).finally(()=>yaLoading=null);
+ }
  const modes={comfort:['舒适',.35,.28,.49,.31],immersive:['沉浸',.51,.43,.64,.50],focus:['专注',0,0,.38,0]};
  const levels={bed:0,music:0,fx:0,life:0},channels=Object.keys(levels);
  let mode='comfort',duck=1,majorUntil=0,stream,tail,solo,soloUntil=0;
@@ -93,9 +102,9 @@ function createSoundstage(){
  function emit(name,vol,delay=0,rate=1,pan=0,end=pan,layer='fx',length=Infinity,attack=.004,release=.022,tag=''){
   if(!active||!bank||!levels[layer]||voices.size>=48||mode==='focus'&&groupTag==='event')return;
   if(!tag&&groupTag)tag=groupTag;
-  const [offset,span]=cuts[name],d=Math.min(length,span/rate),at=ctx.currentTime+.006+delay;
+  const [offset,span]=tag==='robot'?yaCuts[name].map(n=>n/48000):cuts[name],d=Math.min(length,span/rate),at=ctx.currentTime+.006+delay;
   const src=ctx.createBufferSource(),g=ctx.createGain(),pos=ctx.createStereoPanner();
-  src.buffer=bank;src.playbackRate.value=rate;
+  src.buffer=tag==='robot'?yaBank:bank;src.playbackRate.value=rate;
   // 飞越时靠近升调，掠过中线后降调；平均速率保持原切点。
   if(tag==='ship'||(tag==='voyager'&&name==='pass')){
    src.playbackRate.setValueAtTime(rate*1.065,at);
@@ -108,7 +117,7 @@ function createSoundstage(){
   g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+rise);
   g.gain.setValueAtTime(vol,at+d-tail);g.gain.linearRampToValueAtTime(0,at+d);
   const range=tag==='ship'?ctx.createGain():null;
-  src.connect(g).connect(pos);const out=range?pos.connect(range):pos;out.connect(bus[layer].dry);out.connect(bus[layer].send);
+  src.connect(g).connect(pos);const out=range?pos.connect(range):pos;out.connect(bus[layer].dry);if(tag!=='robot')out.connect(bus[layer].send);
   const voice={src,g,pos,tag,layer,range};voices.add(voice);
   src.onended=()=>{voices.delete(voice);src.disconnect();g.disconnect();pos.disconnect();range?.disconnect()};
   src.start(at,offset);src.stop(at+d);return voice;
@@ -154,7 +163,7 @@ function createSoundstage(){
   }
   if(!busy()&&duck!==1)mix(1);
   if(now>=nextCall&&!busy()&&mode==='immersive'&&!stream&&performance.now()-(last.confirm??-Infinity)>1800){
-   if(room==='lab'||room==='home'||room==='matrix')emit(pick('radio'),.048,0,.72,.62,.37,'life');
+   if((room==='lab'||room==='home')&&!document.querySelector('#expressions [aria-pressed=true]')&&yaBank)cue('robot',5);
    else if(room==='atlas')chime([19,14],.038,.46,-.55,'life');
    nextCall=now+random(27,49);
   }
@@ -173,6 +182,7 @@ function createSoundstage(){
    if(quietLanding)return;
   }
   if(key==='land'&&quietLanding){quietLanding=false;return}
+  if(key==='robot'&&(!levels.life||!yaBank||mode==='focus'||speaking)){if(!yaBank)loadYa();return}
   if(key==='hover'&&mode!=='immersive')return;
   if(key==='room'&&!allow('navigation',920))return;
   const now=performance.now(),major=['room','jump','land','gravity'].includes(key);
@@ -200,8 +210,8 @@ function createSoundstage(){
    if(key!=='hover')last.confirm=now;
    fade(v=>v.tag==='ui'||v.tag==='form'||v.tag==='joint'||v.tag==='robot',.035);
    if(key==='robot'){
-    emit(pick('radio'),.081*gain,0,1.21,.5,.32,'life',.2,.01,.06,'robot');
-    emit('felt',.15*gain,.085,pitch([7,11,4,14][x%4]),.44,.35,'life',.37,.008,.18,'robot');return;
+    const i=yaCuts[x]?x:0,pan=room==='lab'?-.12:.3;
+    emit(i,.78*gain,0,1,pan,pan,'life',Infinity,.001,.012,'robot');return;
    }
    const [name1,v,rate,pan,d]=({hover:[pick('key',3),.052,1.03,x,.085],tap:[pick('lock',3),.135,.98,x,.16],star:['bell',.175,pitch([0,4,7,11,14][x%5]),p,.51],scan:['felt',.119,1.36,x,.4],color:['felt',.16,1.49,0,.47],form:['rail',.17,.86,x*.5,.32],seal:['hatch1',.17,1,0,.39],unseal:['hatch0',.17,1,0,.42]})[key];
    emit(name1,v*gain,0,rate,pan,key==='form'?-pan:pan,'fx',d,.006,d*.44,'ui');return;
@@ -336,6 +346,7 @@ function createSoundstage(){
   }
   if(active){enter(view);return}
   clearTimeout(stopTimer);
+  loadYa();
   const token=++serial;
   Promise.all([ctx.resume(),loadBank()]).then(()=>{
    if(token!==serial||!enabled||document.hidden||player.open)return;
@@ -395,7 +406,7 @@ function createSoundstage(){
    levels[key]=slider.value/100;count.textContent=slider.value;
    mix();
   };
-  slider.onchange=()=>{saveMix();if(active&&!busy()&&levels[key]>0&&allow('sample',490))emit({bed:'cabin',fx:'lock0',music:'felt',life:'radio1'}[key],.14,0,1,0,0,key,.38,.02,.12,'ui')};
+  slider.onchange=()=>{saveMix();if(active&&!busy()&&levels[key]>0&&allow('sample',490)){if(key==='life')cue('robot',0);else emit({bed:'cabin',fx:'lock0',music:'felt'}[key],.14,0,1,0,0,key,.38,.02,.12,'ui')}};
   row.append(slider,count);$('#levels').append(row);
  }
  [0,2,4,7,9,12,14,16].forEach((n,i)=>{
@@ -415,7 +426,8 @@ function createSoundstage(){
   const b=e.target.closest('.select button,#tease,#motion,#full,#labtabs button,#cases button,#dismiss,#reset,.zoom button,#more,#less,#resetSky,.bioBox a');
   if(b&&!b.matches('[aria-pressed=true]:is(.select button,#labtabs button,#cases button)'))cue('tap',e.detail?e.clientX/innerWidth*1.4-.7:0);
  },true);
- return {cue,drag,refresh,level,inspectMix,releaseMix,playKey,occupied:()=>!!stream||performance.now()-(last.confirm??-Infinity)<1300,
+ let speaking=false;
+ return {dialogue(on){speaking=!!on;if(speaking&&active)fade(v=>v.tag==='robot',.035)},cue,drag,refresh,level,inspectMix,releaseMix,playKey,occupied:()=>!!stream||performance.now()-(last.confirm??-Infinity)<1300,
   async arm(){
    if(!enabled){toggle();powerUp=false}
    if(!enabled)return false;

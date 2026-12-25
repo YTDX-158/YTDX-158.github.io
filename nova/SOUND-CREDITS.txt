@@ -10,3 +10,4 @@ impactMetal_001, impactMetal_003, doorOpen_001, doorClose_001, computerNoise_001
 computerNoise_003, thrusterFire_001, spaceEngineLarge_001, lowFrequency_explosion_000.
 
 Additional instruments, air, transition layers and interactive score: custom synthesis for Nova.
+YA-01 / Dewdrop: eight original nonverbal expressions, short-tail mix for the station guide.

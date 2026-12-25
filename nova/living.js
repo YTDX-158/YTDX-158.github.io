@@ -113,7 +113,7 @@
   if(e?.type==='pointermove'&&performance.now()-lastMove<380)return;
   lastMove=performance.now();clearTimeout(snooze);
   if(!motion||player.open||document.hidden||!bot.offsetWidth||optics.voyage!==null)return;
-  if(bot.dataset.mood==='sleep'){mood('wake');clearTimeout(smile);smile=setTimeout(calm,1150)}
+  if(bot.dataset.mood==='sleep'){mood('wake');if(e?.type==='keydown')sound.cue('robot',0);clearTimeout(smile);smile=setTimeout(calm,1150)}
   snooze=setTimeout(()=>{if(!hand&&!player.open&&motion&&$('#coach').hidden&&bot.offsetWidth)mood('sleep')},20000);
  }
  function release(e){
@@ -127,7 +127,7 @@
   if(!hand||hand.id!==e.pointerId)return;
   const {x,y,r}=hand,dx=e.clientX-x,dy=e.clientY-y;
   if(!hand.moved&&Math.hypot(dx,dy)<8)return;
-  if(!hand.moved){hand.moved=true;$('#coach').hidden=true;clearTimeout(smile);mood('held');sound.cue('robot',3)}
+  if(!hand.moved){hand.moved=true;$('#coach').hidden=true;clearTimeout(smile);mood('held');sound.cue('robot',1)}
   bot.style.translate=Math.max(-r.left,Math.min(innerWidth-r.right,dx))+'px '+Math.max(-r.top,Math.min(innerHeight-r.bottom,dy))+'px';
   sound.drag(e);dispatchEvent(new Event('position3d'));
  });

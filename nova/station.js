@@ -175,10 +175,10 @@
    $('#coach p').textContent='还记得那片日出吗？回声琴在等你。';$('#lead').textContent='回到第八舱　↗';$('#lead').onclick=()=>{coach.hidden=true;go('limen')};
   }
   placeCoach();const now=performance.now();
-  if(now-lastPoke>1100)sound.cue('robot',taps-1);else guideBot.dispatchEvent(new Event('poke'));
+  if(now-lastPoke>1100)sound.cue('robot',taps%4===0?6:taps%4===3?3:2);else guideBot.dispatchEvent(new Event('poke'));
   lastPoke=now};
  $('#dismiss').onclick=()=>coach.hidden=true;
- let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');sound.cue('hidden')}});
+ let secret='';addEventListener('keydown',e=>{if(player.open||e.target.matches('input')||e.ctrlKey||e.altKey||e.metaKey||e.key.length!==1)return;secret=(secret+e.key.toUpperCase()).slice(-4);if(secret==='YTDX'){dispatchEvent(new Event('ya-secret'));body.dataset.color=body.dataset.color==='3'?0:3;dispatchEvent(new Event('wave'));announce(body.dataset.color==='3'?'隐藏光谱　/　樱桃红':'已恢复深空蓝');sound.cue('hidden')}});
  // 连续空闲触发慢速镜头；活动时立即恢复。
  let rest;function busy(){body.classList.remove('drift');clearTimeout(rest);rest=setTimeout(()=>{if(view==='home'&&motion&&!player.open&&!document.hidden)body.classList.add('drift')},23000)}
  for(const key of ['pointermove','pointerdown','keydown','wheel','motionchange'])addEventListener(key,busy,{passive:true});busy();

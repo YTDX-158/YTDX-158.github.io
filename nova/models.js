@@ -6,9 +6,9 @@ function mountModels(){
  const scene=new T.Scene(),cam=new T.OrthographicCamera(0,1,1,0,.1,3000);cam.position.set(0,0,1500);
  const group3=parent=>{const obj=new T.Group();parent.add(obj);return obj},robot=group3(scene),ship=group3(scene),orbs=group3(scene);
  const coat=(color,metalness=.42,roughness=.26)=>new T.MeshStandardMaterial({color,metalness,roughness}),glow=color=>new T.MeshBasicMaterial({color});
- const shell=coat(0xe9f7ff,.32),alloy=coat(0x556789,.65),carbon=coat(0x090e26,.52),tangerine=coat(0xff6422,.2),screen=coat(0x061225,.66,.115),neon=glow(0x70faff),gold=glow(0xffb548);
+ const alloy=coat(0x556789,.65),tangerine=coat(0xff6422,.2),neon=glow(0x70faff),gold=glow(0xffb548);
  const mesh=(parent,geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m};
- const ballGeo=new T.SphereGeometry(1,32,20),smallGeo=new T.SphereGeometry(1,16,10),planetGeo=new T.SphereGeometry(1,18,12),detailGeo=new T.SphereGeometry(1,48,32),boxGeo=new T.BoxGeometry(),ball=(g,m,x,y,z,w,h,d)=>{let a=mesh(g,Math.max(w,h,d)<.4?smallGeo:ballGeo,m,x,y,z);a.scale.set(w,h,d);return a},block=(g,m,x,y,z,w,h,d)=>{let a=mesh(g,boxGeo,m,x,y,z);a.scale.set(w,h,d);return a},halo=(g,m,x,y,z,r,t)=>mesh(g,new T.TorusGeometry(r,t,6,44),m,x,y,z);
+ const ballGeo=new T.SphereGeometry(1,32,20),smallGeo=new T.SphereGeometry(1,16,10),planetGeo=new T.SphereGeometry(1,18,12),detailGeo=new T.SphereGeometry(1,48,32),ball=(g,m,x,y,z,w,h,d)=>{let a=mesh(g,Math.max(w,h,d)<.4?smallGeo:ballGeo,m,x,y,z);a.scale.set(w,h,d);return a},halo=(g,m,x,y,z,r,t)=>mesh(g,new T.TorusGeometry(r,t,6,44),m,x,y,z);
  scene.add(new T.HemisphereLight(0xf2f7ff,0x384577,1.65));
  for(const [c,x,y,z,i] of [[0xffffff,-4,6,5,3.2],[0x62eaff,5,1,-2,5],[0xff843d,-3,0,-3,6]]){let l=new T.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}
  // 使用随站点提供的缩小原画作反射源，直射光在低画质和离线时仍能独立照明。
@@ -24,30 +24,9 @@ function mountModels(){
   scene.environment=detailed&&env?.image?env:null;scene.environmentIntensity=.82;
  }
  addEventListener('resolution',reflection);
- const parts=[],arms=[];
- function piece(x,y,z){const p=group3(robot);parts.push({p,shift:new T.Vector3(x,y,z)});return p}
- const hull=piece(0,0,0),glass=piece(0,0,1.1),base=piece(0,-.66,0),antenna=piece(0,.53,0);
- ball(hull,shell,0,0,0,.91,.73,.71);ball(glass,alloy,0,-.01,.33,.862,.617,.54);ball(glass,neon,0,-.012,.387,.823,.579,.511);ball(glass,screen,0,-.015,.427,.817,.564,.5);
- const eyes=[];
- for(const s of [-1,1]){
-  const ear=piece(.72*s,0,0);ball(ear,carbon,.883*s,0,0,.23,.53,.48);ball(ear,tangerine,.99*s,0,0,.22,.48,.46);
-  halo(ear,neon,s*1.15,0,0,.242,.026).rotation.y=Math.PI/2;
-  const fin=block(ear,shell,1.09*s,.42,-.15,.15,.66,.23);fin.rotation.z=-s*.45;
-  block(ear,tangerine,1.225*s,.706,-.15,.153,.11,.235).rotation.z=-s*.45;
-  eyes.push(ball(glass,neon,s*.278,.015,.908,.087,.198,.044));
-  for(let i=0;i<3;i++)block(ear,carbon,s*(.97+i*.038),-.17,.425,.018,.114,.034).rotation.z=-.34;
-  block(base,tangerine,s*.095,-.656,.537,.06,.26,.07).rotation.z=-s*.79;
-  const wing=piece(s*1.13,-.34,0);arms.push(wing);
-  halo(ear,alloy,s*1.17,0,0,.309,.026).rotation.y=Math.PI/2;
-  for(let j=0;j<4;j++)block(ear,j===0?gold:carbon,1.205*s,.16-j*.084,.07,.025,.038,.142);
-  ball(wing,shell,1.185*s,-.49,.14,.166,.35,.182).rotation.z=s*.64;
-  ball(wing,neon,1.326*s,-.721,.14,.08,.094,.098);
- }
- block(base,tangerine,0,-.816,.507,.063,.185,.063);ball(base,alloy,0,-.614,0,.546,.263,.505);halo(base,neon,0,-.804,0,.31,.039).rotation.x=1.57;
- block(antenna,carbon,0,.82,-.12,.042,.27,.048);ball(antenna,gold,0,1,-.12,.096,.096,.096);
- const ring=halo(antenna,tangerine,0,.82,-.12,.56,.024);ring.rotation.x=1.37;
+ const guide=window.buildGuide?.(T,robot,wake)??{wire(){},reset(){},mode(ship){body.classList.toggle('yaShip',ship)},update(){}};
  const vessel=buildCruiser(T,ship);vessel.pose(0,.38);
- let inspectShip=false,shipOpen=0;
+ let spread=0,lastLab=false,inspectShip=false,shipOpen=0;
  // 掠过时粒子留在航迹内，同一条轨迹供近景和翻滚复用。
  const wakeGeo=new T.BufferGeometry(),wakeCoords=new Float32Array(64*3);
  wakeGeo.setAttribute('position',new T.BufferAttribute(wakeCoords,3));
@@ -61,24 +40,24 @@ function mountModels(){
  const escorts=Array.from({length:2},()=>{const craft=ship.clone();scene.add(craft);craft.visible=false;return craft});
  addEventListener('fleetEnd',wake);
  addEventListener('voyager',()=>{resetPass();wake()});
- const wire=$('#wire'),explode=$('#explode');let separation=0,turn=.2,nod=.09,grip,follow=0,ptx=0,pty=0,blink=0,clock3=0,raf=0,prev=0,dirty=true;
+ const wire=$('#wire'),explode=$('#explode');let separation=0,turn=.055,nod=.14,grip,follow=0,ptx=innerWidth*.5,pty=innerHeight*.5,clock3=0,raf=0,prev=0,dirty=true;
  const pressed=(el,v)=>el.setAttribute('aria-pressed',String(v));
- function lines(on){vessel.wire(on);robot.traverse(o=>{if(o.isMesh)o.material.wireframe=on});pressed(wire,on)}
+ function lines(on){vessel.wire(on);guide.wire(on);pressed(wire,on)}
  function split(on){separation=+on;pressed(explode,on);sound.cue(on?'unseal':'seal');wake()}
- wire.onclick=()=>{lines(!shell.wireframe);sound.cue('scan',-.23);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{turn=inspectShip?-.52:.2;nod=inspectShip?.84:.09;lines(false);split(false)};lines(false);pressed(explode,false);
+ wire.onclick=()=>{lines(wire.getAttribute('aria-pressed')!=='true');sound.cue('scan',-.23);wake()};explode.onclick=()=>split(!separation);$('#spin').onclick=()=>{guide.reset();turn=inspectShip?-.52:.055;nod=inspectShip?.84:.14;lines(false);split(false)};lines(false);pressed(explode,false);
  const swap=$('#switchCraft');
  swap.onclick=()=>{
-  inspectShip=!inspectShip;shipOpen=0;
+  inspectShip=!inspectShip;shipOpen=0;guide.mode(inspectShip);body.classList.toggle('yaShip',inspectShip);$('.spec p+p').textContent=inspectShip?'拖动旋转，查看机体细节。':'拖动旋转，点选表情与小仰互动。';
   const label=$('.spec h2');label.replaceChildren(document.createTextNode(inspectShip?'巡航机 ':'小仰 '),make('small','',inspectShip?'Y–06':'YA–01'));
   $('.spec .signal').textContent=inspectShip?'YTDX　/　UNIT 06':'YTDX　/　UNIT 01';
   $('.spec p').textContent=inspectShip?'双流道轨道巡航机':'航站引导员';
   swap.textContent=inspectShip?'查看小仰':'查看巡航机';
   $('#spin').click();wake();
  };
- unit.onpointerdown=e=>{grip=[turn,nod,e.clientX,e.clientY];unit.setPointerCapture(e.pointerId)};
- unit.onpointermove=e=>{if(grip){sound.drag(e);turn=grip[0]+(e.clientX-grip[2])*.013;nod=Math.max(-1.3,Math.min(1.3,grip[1]+(e.clientY-grip[3])*.011));wake()}};
- unit.onlostpointercapture=()=>grip=null;unit.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){turn+=e.key==='ArrowRight'?.25:-.25;e.preventDefault();wake()}};
- addEventListener('pointermove',e=>{ptx=e.clientX;pty=e.clientY});bot.addEventListener('click',()=>{blink=clock3+.43;wake()});
+ unit.onpointerdown=e=>{if(grip||e.button!==0)return;grip=[turn,nod,e.clientX,e.clientY,e.pointerId];unit.setPointerCapture(e.pointerId)};
+ unit.onpointermove=e=>{if(grip&&e.pointerId===grip[4]){sound.drag(e);turn=grip[0]+(e.clientX-grip[2])*.013;nod=Math.max(-1.3,Math.min(1.3,grip[1]+(e.clientY-grip[3])*.011));wake()}};
+ unit.onlostpointercapture=unit.onpointercancel=e=>{if(grip?.[4]===e.pointerId)grip=null};unit.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){turn+=e.key==='ArrowRight'?.25:-.25;e.preventDefault();wake()}};
+ addEventListener('pointermove',e=>{ptx=e.clientX;pty=e.clientY});
  shipHit.onclick=()=>{
   if(!motion){if(!inspectShip)swap.click();$('[data-lab=drone]').click();go('lab');return}
   if(follow>clock3){if(clock3-rollAt>1.15){rollAt=clock3;follow=Math.max(follow,clock3+1.9);sound.cue('scan',.4)}return}
@@ -142,11 +121,7 @@ function mountModels(){
   const lab=view==='lab'&&body.dataset.lab==='drone',map=view==='atlas';
   const docked=lab&&inspectShip,cruise=view==='home'&&!inTransit;
   robot.visible=lab?!inspectShip:bot.offsetWidth>0;ship.visible=(cruise&&optics.voyage===null)||docked;orbs.visible=map;
-  if(!lab&&vessel.metal.wireframe)lines(false);
-  if(cruise){
-   const tint=({dawn:0xffe1c4,dusk:0xffbea4,night:0xb6d5ff})[body.dataset.sun]||0xe9f7ff;
-   shell.color.setHex(tint);
-  }else shell.color.setHex(0xe9f7ff);
+  if(!lab&&wire.getAttribute('aria-pressed')==='true')lines(false);
   const age=optics.voyage===null?-1:(now-optics.voyage)/1000;
   for(const [i,craft] of escorts.entries()){
    const u=(age-13.75-i*.94)/(i?1.48:1.78);
@@ -164,51 +139,29 @@ function mountModels(){
   }
   if(robot.visible){
    const rect=(lab?unit:bot).getBoundingClientRect(),x=rect.x+rect.width*.5,y=rect.y+rect.height*.5;
-   const scale=Math.min(rect.width,rect.height)/(lab?5.35:3.05);
-   robot.position.set(x,-y+(motion&&!grip?Math.sin(clock3*1.84)*scale*.078:0),70);robot.scale.setScalar(scale);
+   spread=lab?(motion?spread+(separation-spread)*(1-Math.exp(-dt*9)):separation):0;
+   const size=Math.min(rect.width,rect.height),scale=lab?Math.min(rect.width/(465+160*spread),rect.height/(352+168*spread)):size/381;
+   robot.position.set(x,-y+size*(lab?.014:.043)+(motion&&!grip?Math.sin(clock3*1.84)*scale*5:0),70);robot.scale.setScalar(scale);
    const dx=motion?(ptx-x)/innerWidth:0,dy=motion?(pty-y)/innerHeight:0;
-   robot.rotation.set(lab?nod:dy*.51,lab?turn:dx*.92,lab?0:.064*Math.cos(clock3*1.3));
-   for(const [i,eye] of eyes.entries()){eye.scale.y=(motion&&(clock3%4.3<.12||clock3<blink))?.035:.198;eye.position.x=(i-.5)*.556+(lab?0:dx*.087)}
-   const mood=lab?'':bot.dataset.mood,asleep=mood==='sleep',held=mood==='held';
+   const mood=bot.dataset.mood,held=mood==='held',idle=!mood||mood==='idle';
+   let yaw=lab?turn:motion?dx*.64-.08:-.12,pitch=lab?nod:.13+dy*.42,roll=0;
    if(motion&&!lab){
-    const curious=bot.dataset.interest==='film',fleet=body.dataset.phenomenon==='fleet';
-    if(curious){robot.rotation.z-=.26;robot.position.x-=scale*.19;robot.rotation.x+=.22}
-    if(fleet&&!held&&!asleep&&$('#coach').hidden){
-     const attention=smooth(clamp((age-3)/2))*smooth(clamp((19-age)/2));
-     const gaze=Math.atan2(optics.shipX(age)-x/innerWidth,.72);
-     robot.rotation.y+=(gaze-robot.rotation.y)*attention;robot.rotation.x+=(-.49-robot.rotation.x)*attention;
-     robot.rotation.z+=.09*attention*gaze;
+    const fleet=body.dataset.phenomenon==='fleet';
+    if(fleet&&idle&&$('#coach').hidden){
+     const t=smooth(clamp((age-3)/2))*smooth(clamp((19-age)/2));
+     yaw+=(Math.atan2(optics.shipX(age)-x/innerWidth,.72)-yaw)*t;pitch+=(-.49-pitch)*t;
+    }else if(cruise&&idle&&!bot.dataset.interest&&$('#coach').hidden&&!bot.matches(':hover')){
+     const t=near||Math.max(0,1-Math.abs(ship.position.x/innerWidth-.61)*3.9);
+     yaw+=(Math.atan2(ship.position.x-x,innerWidth*.51)-yaw)*t;pitch+=(-.48-pitch)*t;
     }
-    if(bot.dataset.interest==='dizzy')robot.rotation.z+=.41*Math.sin(clock3*11);
-    robot.rotation.x+=asleep?.46:held?-.32:0;
-    robot.rotation.z+=held?.31*Math.sin(clock3*21):mood==='cross'?.15*Math.sin(clock3*16):mood==='happy'?.16*Math.sin(clock3*7):0;
-    robot.position.y+=scale*(asleep?-.18:held?.13*Math.sin(clock3*13):mood==='happy'?.23*Math.abs(Math.sin(clock3*5)):0);
+    if(held)roll=.21*Math.sin(clock3*16);
+    if(bot.dataset.interest==='dizzy')roll+=.36*Math.sin(clock3*11);
+    if(clock3-dodge<.49&&!held)roll-=.23*Math.sin((clock3-dodge)*6.4);
    }
-   for(const [i,eye] of eyes.entries()){
-    const side=i?1:-1;
-    eye.rotation.z=mood==='cross'?-.77*side:mood==='happy'?.39*side:0;
-    eye.scale.x=asleep?.125:held?.12:.087;
-    if(asleep)eye.scale.y=.018;else if(mood==='cross')eye.scale.y=.125;
-   }
-   antenna.rotation.z=held?.25*Math.sin(clock3*19):asleep?.25:.02*Math.sin(clock3*2);
-   neon.color.setHex(mood==='cross'?0xff6633:asleep?0x7589ad:0x70faff);
-   const watch=motion&&cruise&&!held&&!asleep&&!bot.dataset.interest&&body.dataset.phenomenon!=='fleet'&&$('#coach').hidden;
-   const startled=motion&&!lab&&clock3-dodge<.49&&!held?Math.sin((clock3-dodge)*6.4):0;
-   const wave=motion&&!lab&&(bot.dataset.interest==='return'||clock3<2.8&&bot.dataset.returning==='yes');
-   if(watch){
-    const track=near||Math.max(0,1-Math.abs(ship.position.x/innerWidth-.61)*3.9);
-    robot.rotation.y+=(Math.atan2(ship.position.x-x,innerWidth*.51)-robot.rotation.y)*track;
-    robot.rotation.x+=(-.48-robot.rotation.x)*track;
-    if(track>.55)eyes.forEach(eye=>{eye.scale.y=.236;eye.position.y=.063});
-   }
-   if(!watch||near<.45)eyes.forEach(eye=>eye.position.y=.015);
-   robot.rotation.z-=startled*.29;robot.position.x-=startled*scale*.26;
-   for(const [i,arm] of arms.entries()){
-    const sign=i?1:-1;
-    arm.rotation.z=!lab&&motion?sign*(wave&&i?.48+.24*Math.sin(10*clock3):held?.27:near*.22+.035*Math.sin(3*clock3)):0;
-   }
-   const target=lab?separation:0;for(const {p,shift}of parts)p.position.lerp(aim.copy(shift).multiplyScalar(target),motion?.135:1);
-   if(!lab&&shell.wireframe)lines(false);
+   const ease=lab||!motion||lastLab?1:1-Math.exp(-dt*8);
+   robot.rotation.set(robot.rotation.x+(pitch-robot.rotation.x)*ease,robot.rotation.y+(yaw-robot.rotation.y)*ease,roll,'YXZ');
+   lastLab=lab;
+   guide.update({lab,dt,time:clock3,open:spread,dx,dy});
   }
   if(docked){
    const r=unit.getBoundingClientRect(),scale=Math.min(r.width/3.85,r.height/3.58);
