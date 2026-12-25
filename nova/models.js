@@ -4,6 +4,8 @@ function mountModels(){
  let renderer;
  try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})}catch{body.classList.add('flat');return}
  const scene=new T.Scene(),cam=new T.OrthographicCamera(0,1,1,0,.1,3000);cam.position.set(0,0,1500);
+ // 根场景始终是单位变换。Three 默认递归更新隐藏子树，改为只更新可见分组，重新显示时整组同步。
+ scene.matrixWorldAutoUpdate=false;
  const group3=parent=>{const obj=new T.Group();parent.add(obj);return obj},robot=group3(scene),ship=group3(scene),orbs=group3(scene);
  const coat=(color,metalness=.42,roughness=.26)=>new T.MeshStandardMaterial({color,metalness,roughness}),glow=color=>new T.MeshBasicMaterial({color});
  const alloy=coat(0x556789,.65),tangerine=coat(0xff6422,.2),neon=glow(0x70faff),gold=glow(0xffb548);
@@ -113,10 +115,10 @@ function mountModels(){
   return {obj,globe,f,moon,spin:.13+(i*7%11)*.014};
  }
  function resize(){renderer.setPixelRatio(Math.min(1.8,devicePixelRatio,2100/innerWidth)*(window.novaScale||1));renderer.setSize(innerWidth,innerHeight,false);cam.right=innerWidth;cam.bottom=-innerHeight;cam.top=0;cam.updateProjectionMatrix();wake()}
- function wake(){dirty=true;if(!raf)raf=requestAnimationFrame(draw)}
+ function wake(){dirty=true;if(!raf)raf=novaSchedule(draw)}
  const tick=novaClock();
  function draw(now){raf=0;if(document.hidden||player.open)return;
-  if(!dirty&&motion&&!tick(now,novaInterval(now))){raf=requestAnimationFrame(draw);return}
+  if(!dirty&&motion&&!tick(now,novaInterval(now))){raf=novaSchedule(draw);return}
   let dt=Math.min((now-prev)*.001,.08);prev=now;if(motion)clock3+=dt;
   const lab=view==='lab'&&body.dataset.lab==='drone',map=view==='atlas';
   const docked=lab&&inspectShip,cruise=view==='home'&&!inTransit;
@@ -126,6 +128,7 @@ function mountModels(){
   for(const [i,craft] of escorts.entries()){
    const u=(age-13.75-i*.94)/(i?1.48:1.78);
    craft.visible=cruise&&motion&&u>=0&&u<1;
+   if(!craft.visible)continue;
    // Both ships fly away from us. Project their positions and spans through
    // the same depth so apparent speed and size diminish together.
    const w=innerWidth,h=innerHeight,depth=1+(i?.53:.36)*u;
@@ -224,7 +227,8 @@ function mountModels(){
    }
    if(!survey.hidden)survey.disabled=!group.length;
   }else approach=0;
-  renderer.render(scene,cam);dirty=false;if(motion&&(robot.visible||ship.visible||age>=0||map))raf=requestAnimationFrame(draw);
+  for(const child of scene.children)if(child.visible)child.updateMatrixWorld();
+  renderer.render(scene,cam);dirty=false;if(motion&&(robot.visible||ship.visible||age>=0||map))raf=novaSchedule(draw);
  }
  for(const event of ['room','motionchange','position3d','labtab','resize3d'])addEventListener(event,wake);
  document.addEventListener('visibilitychange',wake);player.addEventListener('close',wake);addEventListener('resize',resize);addEventListener('resolution',resize);addEventListener('scroll',wake,true);

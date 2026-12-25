@@ -22,6 +22,22 @@ function novaClock(){
   due+=ms;return true;
  };
 }
+// 四个场景共用一个浏览器帧。各层沿用自己的时钟和唤醒条件，下一帧的工作单独排队。
+const novaSchedule=(()=>{
+ let pending=[],running=[],scheduled=false;
+ function dispatch(now){
+  scheduled=false;
+  const batch=pending;pending=running;running=batch;
+  for(const draw of batch){
+   try{draw(now)}catch(error){queueMicrotask(()=>{throw error})}
+  }
+  batch.length=0;
+ }
+ return draw=>{
+  if(!scheduled){scheduled=true;requestAnimationFrame(dispatch)}
+  pending.push(draw);return true;
+ };
+})();
 const flight=(()=>{
  const tick=novaClock();
  const $=s=>document.querySelector(s),canvas=$('#space'),root=document.documentElement;
@@ -99,12 +115,12 @@ const flight=(()=>{
  addEventListener('pointermove',e=>{if(stopped||e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;tx=mx/innerWidth*2-1;ty=my/innerHeight*2-1;xy.textContent='X '+String(Math.round(mx)).padStart(4,'0')+'　Y '+String(Math.round(my)).padStart(4,'0');cursor.classList.toggle('hot',!!e.target.closest('button,a,input'));cursor.style.opacity=1});
  addEventListener('parallax',e=>{[tx,ty]=e.detail});
  document.addEventListener('pointerleave',()=>{cursor.style.opacity=0;tx=ty=0;mx=my=-100});
- const frame=now=>{if(stopped||document.hidden||$('#player').open){run=0;return}run=requestAnimationFrame(frame);if(!tick(now,burst>.02?(window.novaFrame??15):novaInterval(now,true)))return;
+ const frame=now=>{if(stopped||document.hidden||$('#player').open){run=0;return}run=novaSchedule(frame);if(!tick(now,burst>.02?(window.novaFrame??15):novaInterval(now,true)))return;
  const dt=Math.min(.08,(now-last)/1000);last=now;t+=dt;speed+=dt*(.024+burst*1.85);burst=Math.max(0,burst-dt*1.35);
  x+=(tx-x)*.072;y+=(ty-y)*.072;
  if(Math.abs(x-tx)+Math.abs(y-ty)>.0001){root.style.setProperty('--px',(-x*12).toFixed(2)+'px');root.style.setProperty('--py',(-y*9).toFixed(2)+'px')}
  if(Math.abs(mx-track[9].x)+Math.abs(my-track[9].y)>.01||Math.abs(mx-track[0].x)+Math.abs(my-track[0].y)>.01){let sx=mx,sy=my;for(let i=0;i<track.length;i++){let a=track[i];a.x+=(sx-a.x)*.44;a.y+=(sy-a.y)*.44;sx=a.x;sy=a.y;a.p.style.transform='translate3d('+sx+'px,'+sy+'px,0) scale('+(1-i*.09)+')';a.p.style.opacity=Math.min(.7,Math.hypot(mx-sx,my-sy)/40)}cursor.style.transform='translate3d('+track[0].x+'px,'+track[0].y+'px,0)'}
  if(draw)draw();};
- const wake=()=>{if(!stopped&&!run)run=requestAnimationFrame(frame)};document.addEventListener('visibilitychange',wake);$('#player').addEventListener('close',wake);
- return {wake,set map(v){skyView=v},warp:(v=1)=>{burst=v},pause:v=>{stopped=v;if(v){cancelAnimationFrame(run);run=0;burst=0;root.style.setProperty('--px','0px');root.style.setProperty('--py','0px')}else wake()}};
+ const wake=()=>{if(!stopped&&!run)run=novaSchedule(frame)};document.addEventListener('visibilitychange',wake);$('#player').addEventListener('close',wake);
+ return {wake,set map(v){skyView=v},warp:(v=1)=>{burst=v},pause:v=>{stopped=v;if(v){burst=0;root.style.setProperty('--px','0px');root.style.setProperty('--py','0px')}else wake()}};
 })();

@@ -1,4 +1,4 @@
-// 片墙有 40 个物理位，未填位不映射影片；只在用户开启时预览当前一部。
+// 片墙至少 40 个位置，未填位不映射影片；只在用户开启时预览当前一部。
 (()=>{
  const vault=$('#vault'),tiles=$('#tiles'),modes=$$('#modes button'),tease=$('#tease');
  let layout='wall',active=0,drag=null,blocked=false,previews=false,delay=0,px=0,py=0;
@@ -9,7 +9,7 @@
   slots=Array.from({length:Math.max(40,films.length)},(_,i)=>{
    const f=films[i],el=make(f?'button':'div','cell'+(f?'':' spare'));
    if(f){
-    el.novaFilm=f;window.paintProgress?.(el,f);el.append(artwork(f,true,true),make('strong','',f.title));el.classList.toggle('vertical',!!f.vertical);
+    el.novaFilm=f;window.paintProgress?.(el,f);el.append(make('strong','',f.title));el.classList.toggle('vertical',!!f.vertical);
     el.setAttribute('aria-label','播放 '+f.title);el.onclick=()=>{if(!blocked){active=i;arrangeWall();play(films,i)}};
     el.addEventListener('pointerenter',e=>{if(previews&&e.pointerType==='mouse'&&i!==active)preview(i)});
     el.addEventListener('pointerleave',e=>{if(previews&&e.pointerType==='mouse'&&i!==active)preview()});
@@ -24,10 +24,21 @@
  }
  // 40 块玻璃屏按四个字母骨架排列。
  const letters=[[[0,0],[1,1],[2,2],[3,1],[4,0],[2,3],[2,4],[2,5],[2,6]],[[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[2,2],[2,3],[2,4],[2,5],[2,6]],[[0,0],[0,1.5],[0,3],[0,4.5],[0,6],[1.5,0],[3,1],[3.5,3],[3,5],[1.5,6]],[[0,0],[1,1.5],[2,3],[3,4.5],[4,6],[4,0],[3,1.5],[1,4.5],[0,6],[2,3.3]]].flatMap((arr,i)=>arr.map(([x,y])=>[x+i*6-11,y-3]));
+ // 远处只放空壳；急速连翻时只为停稳后的相邻卡预取。字形模式下每个格子都可见。
+ function loadCover(el){if(el.novaFilm&&!el.querySelector('img'))el.prepend(artwork(el.novaFilm,false,true))}
+ let warmTimer;
  function arrangeWall(){
   if(view!=='matrix')return;
   populate();
   const w=vault.clientWidth,h=vault.clientHeight,mobile=w<h*.96,n=films.length;
+  const radius=layout==='circle'?4:2;
+  clearTimeout(warmTimer);
+  if(layout!=='type'&&n>2*radius+1&&!navigator.connection?.saveData){
+   warmTimer=setTimeout(()=>{
+    if(view!=='matrix'||document.hidden||player.open)return;
+    for(const d of [-1,1])loadCover(slots[(active+d*(radius+1)+n)%n]);
+   },220);
+  }
   const switched=tiles.dataset.mode!==layout;
   tiles.dataset.mode=vault.dataset.form=layout;
   if(switched&&motion&&body.dataset.quality!=='0'){
@@ -40,7 +51,10 @@
    let x=0,y=0,z=0,rx=0,ry=0,rz=0,width=0,height=0;
    const k=Math.abs(d),a=i*2.39996,side=Math.sign(d);
    if(layout==='type'){
-    const [cx,cy]=letters[(i*13)%40],unit=Math.min(w/25,h/9);x=cx*unit;y=cy*unit;z=0;width=unit*1.09;height=unit*(Math.abs(cx)>0.1&&cx<0?1.09:1.51);
+    const [cx,cy]=letters[(i*13)%letters.length],unit=Math.min(w/25,h/9);x=cx*unit;y=cy*unit;z=0;width=unit*1.09;height=unit*(Math.abs(cx)>0.1&&cx<0?1.09:1.51);
+    // 超出字形骨架的卡片分割原格，保留笔画外轮廓，不再覆盖前面的卡片。
+    const parts=Math.ceil((slots.length-i%letters.length)/letters.length);
+    if(parts>1){height/=parts;y+=(Math.floor(i/letters.length)-(parts-1)/2)*height}
    }else if(!real){
     const col=d%10,row=Math.floor(d/10);x=((col+.5)/10-.5)*w*1.3;y=(row-1.5)*h*.313;z=-260;ry=-x/w*65;width=w*.114;height=h*.225;
     if(layout!=='wall'){x=Math.cos(a)*w*(.38+.17*Math.sin(i));y=Math.sin(a)*h*.53;rz=layout==='circle'?0:Math.sin(a)*28}
@@ -69,7 +83,8 @@
    }
    el.classList.toggle('prime',i===active);el.style.width=width+'px';el.style.height=height+'px';el.style.transform='translate(-50%,-50%) translate3d('+x+'px,'+y+'px,'+z+'px) rotateY('+ry+'deg) rotateX('+rx+'deg) rotateZ('+rz+'deg)';el.style.zIndex=real?100-k:1;
    // 片库变大时只绘制当前窗口，聚合仍保留全部位置。
-   const outside=real&&layout!=='type'&&k>(layout==='circle'?4:2);
+   const outside=real&&layout!=='type'&&k>radius;
+   if(real&&!outside)loadCover(el);
    el.style.visibility=outside?'hidden':'';el.inert=outside||layout==='type';
   });
   $('#mPlay b').textContent=films[active].title;$('#mPlay span').textContent='▶　'+films[active].duration+'　 /　'+pad(active+1)+' · '+pad(n);

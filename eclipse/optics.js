@@ -450,7 +450,7 @@ const optics=(()=>{
   const dt=Math.min(.075,(now-prev)*.001);prev=now;if(!frozen){phase+=dt;turn+=(tx-turn)*.082;pitch+=(ty-pitch)*.082;lock+=(Number(hot.matches(':hover,:focus-visible'))-lock)*.1;light=Math.max(0,light-dt*1.7)}
   render();if(!frozen)wake();
  }
- function wake(){if(!frame)frame=requestAnimationFrame(run)}
+ function wake(){if(!frame)frame=novaSchedule(run)}
  addEventListener('parallax',e=>{[tx,ty]=e.detail});
  addEventListener('pointermove',e=>{mx=e.clientX/innerWidth;my=e.clientY/innerHeight;tx=mx*2-1;ty=my*2-1});
  document.addEventListener('pointerleave',()=>{tx=ty=0;mx=my=-5});document.addEventListener('visibilitychange',wake);document.querySelector('dialog').addEventListener('close',wake);

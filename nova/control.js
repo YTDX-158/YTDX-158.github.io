@@ -17,12 +17,18 @@ document.onfullscreenchange=()=>{let b=$('#full');b.title=document.fullscreenEle
 // Compact previews are optional. Unknown covers use the full poster directly.
 const previews=new Set(['emei-cover','haoyun-cover','kaiju-cover','shaonian-cover','mori-cover']);
 function artwork(f,lazy=false,compact=false){const img=make('img','');img.alt='';img.draggable=false;img.loading=lazy?'lazy':'eager';img.decoding='async';if(compact&&previews.has(f.cover)){img.onerror=()=>{img.onerror=null;img.src=poster(f)};img.src='nova/'+f.cover+'.webp'}else img.src=poster(f);return img}
-function card(f,group,i,cls){const b=make('button',cls+(f.vertical?' portrait':'')),cap=make('span','caption');cap.append(make('strong','',f.title),make('time','',f.duration));b.novaFilm=f;b.append(artwork(f,cls==='file',true),make('span','n',pad(all.indexOf(f)+1)),cap,make('span','icon','▶'));window.paintProgress?.(b,f);b.title=f.title;b.setAttribute('aria-label','播放 '+f.title);b.onclick=()=>play(group,i);b.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;const box=b.getBoundingClientRect();b.style.setProperty('--ry',(10*(e.clientX-box.left)/box.width-5)+'deg');b.style.setProperty('--rx',(5-10*(e.clientY-box.top)/box.height)+'deg')};return b}
+const coverObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting||!target.isConnected||target.querySelector('img'))continue;
+  coverObserver.unobserve(target);target.prepend(artwork(target.novaFilm,false,true));
+ }
+},{root:$('#index'),rootMargin:'210px 0px'}):null;
+function card(f,group,i,cls){const b=make('button',cls+(f.vertical?' portrait':'')),cap=make('span','caption');cap.append(make('strong','',f.title),make('time','',f.duration));b.novaFilm=f;if(cls==='file'&&coverObserver&&group.length>6)coverObserver.observe(b);else b.append(artwork(f,cls==='file',true));b.append(make('span','n',pad(all.indexOf(f)+1)),cap,make('span','icon','▶'));window.paintProgress?.(b,f);b.title=f.title;b.setAttribute('aria-label','播放 '+f.title);b.onclick=()=>play(group,i);b.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;const box=b.getBoundingClientRect();b.style.setProperty('--ry',(10*(e.clientX-box.left)/box.width-5)+'deg');b.style.setProperty('--rx',(5-10*(e.clientY-box.top)/box.height)+'deg')};return b}
 $('#total').textContent=pad(all.length);$('#quick').append(...films.slice(0,5).map((f,i)=>card(f,films,i,'quick')));
 const by=(f,k)=>k==='all'||(k==='tall')===!!f.vertical;
 function arrange(){const last=group[idx],q=$('#query').value.trim().toLowerCase(),found=(view==='atlas'?films:all).filter(f=>[f.title,f.type,f.credit,f.note].join(' ').toLowerCase().includes(q)&&(view!=='index'||!window.novaIndex||window.novaIndex.match(f)));group=found.filter(f=>by(f,filter));idx=Math.max(0,group.indexOf(last));
  for(const b of $$('[data-filter]')){b.setAttribute('aria-pressed',b.dataset.filter===filter);b.querySelector('b').textContent=pad(found.filter(f=>by(f,b.dataset.filter)).length)}
- if(view==='index'){const files=$('#files');files.replaceChildren(...group.map((f,i)=>card(f,group,i,'file')));files.classList.toggle('only',filter==='tall');$('#empty').hidden=!!group.length;window.novaIndex?.paint(group);$('#index').scrollTop=0;if(motion&&group.length)gsap.fromTo('.file:nth-child(-n+10)',{y:18,opacity:0},{y:0,opacity:1,duration:.32,stagger:.022,clearProps:'transform,opacity',overwrite:true,onComplete:()=>{}})}
+ if(view==='index'){const files=$('#files');coverObserver?.disconnect();files.replaceChildren(...group.map((f,i)=>card(f,group,i,'file')));files.classList.toggle('only',filter==='tall');$('#empty').hidden=!!group.length;window.novaIndex?.paint(group);$('#index').scrollTop=0;if(motion&&group.length)gsap.fromTo('.file:nth-child(-n+10)',{y:18,opacity:0},{y:0,opacity:1,duration:.32,stagger:.022,clearProps:'transform,opacity',overwrite:true,onComplete:()=>{}})}
  if(view==='reel')rotate(0,true);if(view==='atlas')refreshAtlas()
 }
 for(const s of $$('.select'))for(const [k,text] of Object.entries({all:'全部',wide:'横屏',tall:'竖屏'})){const b=make('button','',text);b.dataset.filter=k;b.append(make('b',''));s.append(b);b.onclick=()=>{filter=k;arrange()}}
@@ -205,6 +211,7 @@ function unproject(x,y){
  return {r:Math.hypot(u,v)/(1+v*Math.sin(tilt)/4),a:Math.atan2(v,u)};
 }
 // Orbital tracks depend on the viewport and tilt, not the moving star angle.
+let visits=[],visitPoints,visitCount;
 let tracks,trackTilt,trackSpan,trackBands;
 function plot(){if(view!=='atlas'||!skyBox)return;alignSky();if(!motion)dispatchEvent(new Event('position3d'));
  pen.clearRect(0,0,sw,sh);
@@ -222,10 +229,19 @@ function plot(){if(view!=='atlas'||!skyBox)return;alignSky();if(!motion)dispatch
   pen.strokeStyle=band?'#81dfff9c':'#8ed6ff54';pen.lineWidth=band?1.15:.75;pen.setLineDash(band?[]:[2,5]);pen.stroke(curve);
  }
  const active=group.length?points[idx]:null;
- if(active){pen.beginPath();pen.moveTo(centerX,centerY);pen.lineTo(...project(active.radius,active.a+angle));pen.strokeStyle='#a5ffffbd';pen.setLineDash([4,6]);pen.stroke()}
- const visits=[...watched].map(id=>points.find(p=>p.film&&identity(p.film)===id)).filter(Boolean);
- if(visits.length>1){pen.beginPath();for(const p of visits)pen.lineTo(...project(p.radius,p.a+angle).slice(0,2));pen.setLineDash([4,4]);pen.strokeStyle='#ffd98a';pen.lineWidth=1.5;pen.stroke()}
- for(const p of points){const [x,y,k]=project(p.radius,p.a+angle);p.x=x;p.y=y;p.k=k;p.el.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+k+')';p.el.style.zIndex=p===active?99:Math.round(50*k)}
+ for(const p of points){
+  const [x,y,k]=project(p.radius,p.a+angle);p.x=x;p.y=y;p.k=k;
+  p.el.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+k+')';
+  const z=p===active?99:Math.round(50*k);
+  if(p.z!==z){p.z=z;p.el.style.zIndex=z}
+ }
+ if(active){pen.beginPath();pen.moveTo(centerX,centerY);pen.lineTo(active.x,active.y);pen.strokeStyle='#a5ffffbd';pen.setLineDash([4,6]);pen.stroke()}
+ // 只有换筛选或新片起播才需要重建连线顺序。每个星点只投影一次。
+ if(visitPoints!==points||visitCount!==watched.size){
+  const byId=new Map();for(const p of points)if(p.film)byId.set(identity(p.film),p);
+  visits=Array.from(watched,id=>byId.get(id)).filter(Boolean);visitPoints=points;visitCount=watched.size;
+ }
+ if(visits.length>1){pen.beginPath();for(const p of visits)pen.lineTo(p.x,p.y);pen.setLineDash([4,4]);pen.strokeStyle='#ffd98a';pen.lineWidth=1.5;pen.stroke()}
 }
 // 只有按住星图或镜头动画接管时才让出角度。松手后从第一帧起巡航，不补算暂停时间。
 function orbit(now){
@@ -240,9 +256,9 @@ function orbit(now){
   velocity*=decay;if(Math.abs(velocity)<.000002)velocity=0;
   plot();
  }
- orbitFrame=requestAnimationFrame(orbit);
+ orbitFrame=novaSchedule(orbit);
 }
-function resumeOrbit(){if(!orbitFrame&&view==='atlas')orbitFrame=requestAnimationFrame(orbit)}
+function resumeOrbit(){if(!orbitFrame&&view==='atlas')orbitFrame=novaSchedule(orbit)}
 let starPulses=[],lastStar=-Infinity;
 function selectStar(i,audible=false){
  if(!group.length)return;if(audible)stopDrift();const target=(i+group.length)%group.length;
