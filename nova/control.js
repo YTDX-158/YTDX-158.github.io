@@ -5,7 +5,7 @@ const all=films.slice(),player=$('#player'),video=$('video'),body=document.body;
 const poster=f=>'stills/'+f.cover+'.webp',source=f=>'videos/'+f.video+'.mp4';
 const frameLabel=f=>f.square?'方形':f.vertical?'竖屏':'横屏';
 let view='home',filter='all',group=all,idx=0,queue=[],current=0,motion=true,playing=false,bag=[],prevPick=-1;
-let magnify=1;const words={limen:'Esc 返回星图',matrix:'左右拖动换片　·　回车放映　·　Esc 返回',lab:'实验室　·　Esc 返回',atlas:'滚轮缩放　·　← → 选片　·　点击黑洞穿越',home:'滚轮进入放映舱　↓',reel:'滚轮 / ← → 切片　·　回车播放　·　Esc 返回',index:'选择影片直接放映　·　Esc 返回',bio:'Esc 返回主界面'};
+let magnify=1;const words={limen:'Esc 返回星图',matrix:'滚动浏览全部作品　·　方向键选片　·　回车放映',lab:'实验室　·　Esc 返回',atlas:'滚轮缩放　·　← → 选片　·　点击黑洞穿越',home:'滚轮进入放映舱　↓',reel:'滚轮 / ← → 切片　·　回车播放　·　Esc 返回',index:'选择影片直接放映　·　Esc 返回',bio:'Esc 返回主界面'};
 function fx(){optics.pause(!motion);flight.pause(!motion);body.classList.toggle('still',!motion);let btn=$('#motion');btn.textContent=motion?'Ⅱ':'▷';btn.title=motion?'暂停动效':'开启动效';btn.setAttribute('aria-label',btn.title);if(!motion)gsap.globalTimeline.getChildren(false).forEach(a=>a.progress(1))}
 $('#motion').onclick=()=>{motion=!motion;fx();dispatchEvent(new Event('motionchange'))};fx();
 function tick(){let now=new Date();$('#clock').textContent=[now.getHours(),now.getMinutes(),now.getSeconds()].map(pad).join(':')}
