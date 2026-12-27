@@ -42,7 +42,7 @@ function createSoundstage(){
  const clamp=(x,lo=-1,hi=1)=>Math.min(hi,Math.max(lo,x));
  const random=(a,b)=>a+Math.random()*(b-a),pitch=n=>2**(n/12);
  const last={},pickers={},voices=new Set(),bus={};
- let ctx,master,bank,loading,active=false,enabled=false,stopTimer,clock,nextBar,bar,nextAir,nextCall,room='',serial=0;
+ let ctx,master,bank,loading,active=false,enabled=true,stopTimer,clock,nextBar,bar,nextAir,nextCall,room='',serial=0;
  // 各区域共享 E 调动机；和声走向、疏密、声像和舱内气流随区域变化。
  const score={
   limen: {pace:8.6,air:.048,rate:.94,roots:[0,-5,0,-7],steps:[19,11,14],spark:.4},
@@ -375,12 +375,23 @@ function createSoundstage(){
   const el=$('#audio');el.setAttribute('aria-pressed',enabled);el.title=enabled?'关闭音效':'开启音效';el.setAttribute('aria-label',el.title);
   $('#audio b').textContent=enabled?'ON':'OFF';$('#mixOn').textContent=el.title;
  }
- function toggle(){
-  try{if(!ctx)setup()}catch{announce('此浏览器暂不支持航站音效');return}
-  enabled=!enabled;powerUp=enabled;pendingKey=null;celebrate=false;render();refresh();
+ function ensureContext(){
+  try{if(!ctx)setup();return true}catch{enabled=false;render();announce('此浏览器暂不支持航站音效');return false}
  }
+ function toggle(){
+  const next=!enabled;if(next&&!ensureContext())return;
+  enabled=next;powerUp=enabled;pendingKey=null;celebrate=false;render();refresh();
+ }
+ // 默认开启，首次真实操作才接通音频；手动关闭后不会被其他操作重新打开。
+ function wakeSound(e){
+  if(!e.isTrusted||!enabled||player.open||e.target.closest?.('#audio,#mixOn')||ctx?.state==='running')return;
+  if(ensureContext())refresh();
+ }
+ for(const name of ['pointerdown','touchend','keydown','click'])addEventListener(name,wakeSound,{capture:true,passive:true});
  function playKey(n){
   if(!enabled){toggle();powerUp=false}
+  if(!enabled)return;
+  if(!ctx){if(!ensureContext())return;refresh()}
   if(!active){pendingKey=n;return}
   chime([n],.31,0,0,mode==='focus'?'fx':'music','felt');
  }
@@ -426,11 +437,13 @@ function createSoundstage(){
   const b=e.target.closest('.select button,#tease,#motion,#full,#labtabs button,#cases button,#dismiss,#reset,.zoom button,#more,#less,#resetSky,.bioBox a');
   if(b&&!b.matches('[aria-pressed=true]:is(.select button,#labtabs button,#cases button)'))cue('tap',e.detail?e.clientX/innerWidth*1.4-.7:0);
  },true);
+ render();
  let speaking=false;
  return {dialogue(on){speaking=!!on;if(speaking&&active)fade(v=>v.tag==='robot',.035)},cue,drag,refresh,level,inspectMix,releaseMix,playKey,occupied:()=>!!stream||performance.now()-(last.confirm??-Infinity)<1300,
   async arm(){
    if(!enabled){toggle();powerUp=false}
-   if(!enabled)return false;
+   if(!enabled||!ensureContext())return false;
+   refresh();
    try{await Promise.all([ctx.resume(),loadBank()]);return active}catch{return false}
   },
   echo(n){if(active)chime([n],.28,0,(n-8)/20,mode==='focus'?'fx':'music','bell');else playKey(n)},
