@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll
 const pad=n=>String(n).padStart(2,'0'),make=(tag,cls,text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e};
 const all=films.slice(),player=$('#player'),video=$('video'),body=document.body;
 const poster=f=>'stills/'+f.cover+'.webp',source=f=>'videos/'+f.video+'.mp4';
+const frameLabel=f=>f.square?'方形':f.vertical?'竖屏':'横屏';
 let view='home',filter='all',group=all,idx=0,queue=[],current=0,motion=!matchMedia('(prefers-reduced-motion:reduce)').matches,playing=false,bag=[],prevPick=-1;
 let magnify=1;const words={limen:'Esc 返回星图',matrix:'左右拖动换片　·　回车放映　·　Esc 返回',lab:'实验室　·　Esc 返回',atlas:'滚轮缩放　·　← → 选片　·　点击黑洞穿越',home:'滚轮进入放映舱　↓',reel:'滚轮 / ← → 切片　·　回车播放　·　Esc 返回',index:'选择影片直接放映　·　Esc 返回',bio:'Esc 返回主界面'};
 function fx(){optics.pause(!motion);flight.pause(!motion);body.classList.toggle('still',!motion);let btn=$('#motion');btn.textContent=motion?'Ⅱ':'▷';btn.title=motion?'暂停动效':'开启动效';btn.setAttribute('aria-label',btn.title);if(!motion)gsap.globalTimeline.getChildren(false).forEach(a=>a.progress(1))}
@@ -15,7 +16,7 @@ if(!document.fullscreenEnabled)$('#full').hidden=true;
 $('#full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('#full').hidden=true}};
 document.onfullscreenchange=()=>{let b=$('#full');b.title=document.fullscreenElement?'退出全屏':'进入全屏';b.setAttribute('aria-label',b.title)};
 // Compact previews are optional. Unknown covers use the full poster directly.
-const previews=new Set(['emei-cover','haoyun-cover','kaiju-cover','shaonian-cover','mori-cover']);
+const previews=new Set(["emei-cover","haoyun-cover","kaiju-cover","shaonian-cover","mori-cover","practice_2025_01-cover","practice_2025_02-cover","practice_2025_03-cover","practice_2025_04-cover","practice_2025_05-cover","practice_2025_06-cover","practice_2025_07-cover","practice_2025_08-cover","practice_2025_09-cover","practice_2025_10-cover","practice_2025_11-cover","practice_2025_12-cover","practice_2025_13-cover","practice_2025_14-cover","practice_2025_15-cover","practice_2025_16-cover","practice_2025_17-cover","practice_2025_18-cover","practice_2025_19-cover","practice_2025_20-cover","practice_2025_21-cover","practice_2025_22-cover","practice_2025_23-cover","practice_2025_24b-cover","practice_2025_24-cover","practice_2025_25-cover","practice_2025_26-cover","practice_2025_27-cover","practice_2025_28-cover","practice_2025_29-cover","practice_2025_30-cover"]);
 function artwork(f,lazy=false,compact=false){const img=make('img','');img.alt='';img.draggable=false;img.loading=lazy?'lazy':'eager';img.decoding='async';if(compact&&previews.has(f.cover)){img.onerror=()=>{img.onerror=null;img.src=poster(f)};img.src='nova/'+f.cover+'.webp'}else img.src=poster(f);return img}
 const coverObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
@@ -31,7 +32,7 @@ function arrange(){const last=group[idx],q=$('#query').value.trim().toLowerCase(
  if(view==='index'){const files=$('#files');coverObserver?.disconnect();files.replaceChildren(...group.map((f,i)=>card(f,group,i,'file')));files.classList.toggle('only',filter==='tall');$('#empty').hidden=!!group.length;window.novaIndex?.paint(group);$('#index').scrollTop=0;if(motion&&group.length)gsap.fromTo('.file:nth-child(-n+10)',{y:18,opacity:0},{y:0,opacity:1,duration:.32,stagger:.022,clearProps:'transform,opacity',overwrite:true,onComplete:()=>{}})}
  if(view==='reel')rotate(0,true);if(view==='atlas')refreshAtlas()
 }
-for(const s of $$('.select'))for(const [k,text] of Object.entries({all:'全部',wide:'横屏',tall:'竖屏'})){const b=make('button','',text);b.dataset.filter=k;b.append(make('b',''));s.append(b);b.onclick=()=>{filter=k;arrange()}}
+for(const s of $$('.select'))for(const [k,text] of Object.entries({all:'全部',wide:films.some(f=>f.square)?'横屏 / 方形':'横屏',tall:'竖屏'})){const b=make('button','',text);b.dataset.filter=k;b.append(make('b',''));s.append(b);b.onclick=()=>{filter=k;arrange()}}
 $('#query').oninput=arrange;$('#reset').onclick=()=>{window.novaIndex?.restore();filter='all';$('#query').value='';arrange();$('#query').focus()};
 // 固定可见窗口，片单增长也只实例化最多 5 块放映屏。
 const ring=$('#ring');let tiles=new Map();
@@ -53,7 +54,7 @@ function rotate(delta=0,reset=false){
   style.setProperty('--dx',sign*(slot+(a-1)*outer)+'vw');style.setProperty('--dz',(-a*(phone?28:19))+'vw');style.setProperty('--rot',(-sign*(a===1?42:56))+'deg');style.setProperty('--o',[1,.92,.5][a]);style.setProperty('--lit',[1,.72,.42][a]);style.zIndex=5-a;
  }
  for(const [g,b] of tiles)if(!next.has(g))b.remove();tiles=next;
- $('#step').textContent=pad(idx+1)+'　/　'+pad(n);$('#name').textContent=f.title;$('#info').textContent=[f.vertical?'竖屏':'横屏',f.duration,f.type,f.credit].filter(Boolean).join('　·　');$('#prior').disabled=$('#after').disabled=n<2;
+ $('#step').textContent=pad(idx+1)+'　/　'+pad(n);$('#name').textContent=f.title;$('#info').textContent=[frameLabel(f),f.duration,f.type,f.credit].filter(Boolean).join('　·　');$('#prior').disabled=$('#after').disabled=n<2;
  if(delta){sound.cue('slide',delta);if(motion){flight.warp(.23);gsap.fromTo('#name,#info',{x:delta*16,opacity:.25},{x:0,opacity:1,duration:.32,overwrite:true})}}
 }
 $('#prior').onclick=()=>rotate(-1);$('#after').onclick=()=>rotate(1);$('#watch').onclick=()=>play(group,idx);
@@ -265,7 +266,7 @@ function selectStar(i,audible=false){
  if(audible&&idx===target)return;
  for(const pulse of starPulses)pulse.cancel();starPulses=[];idx=target;const f=group[idx];
  points.forEach((p,j)=>{if(p.film)p.el.setAttribute('aria-pressed',j===idx)});
- $('#pick').textContent=f.title;$('#sector').classList.toggle('award',!!f.note?.includes('三等奖'));$('#desc').textContent=[f.vertical?'竖屏':'横屏',f.duration,f.type].join(' · ');
+ $('#pick').textContent=f.title;$('#sector').classList.toggle('award',!!f.note?.includes('三等奖'));$('#desc').textContent=[frameLabel(f),f.duration,f.type].join(' · ');
  $('#lensPlay img').src=poster(f);$('#lensPlay').classList.toggle('portrait',!!f.vertical);
  $('#sector').textContent=(f.note?.includes('三等奖')?'✧ ':'')+'STAR  /  '+pad(all.indexOf(f)+1);$('#west').disabled=$('#east').disabled=group.length<2;
  if(audible){
@@ -283,11 +284,9 @@ function selectStar(i,audible=false){
 function refreshAtlas(){
  stopDrift();
  const slots=films.map((film,i)=>({film,id:i+1}));
- for(const [vertical,capacity] of [[false,25],[true,15]]){
-  const used=films.filter(f=>!!f.vertical===vertical).length;
-  for(let j=used;j<capacity;j++)slots.push({vertical,id:slots.length+1});
- }
- const visible=slots.filter(s=>by(s.film||s,filter)),n=visible.length;
+ // 预留位不指定画幅，仅在全部视图出现；筛选只统计真实作品。
+ for(let j=slots.length;j<filmCapacity;j++)slots.push({id:j+1});
+ const visible=slots.filter(s=>s.film?by(s.film,filter):filter==='all'),n=visible.length;
  const layer=[Math.round(n*.22),Math.round(n*.33)];layer.push(n-layer[0]-layer[1]);
  bands=[.195,.31,.43];points=[];$('#stars').replaceChildren();sky.classList.add('dense');sky.classList.toggle('crowded',group.length>15);
  // 将前几部实际作品分散在不同轨道，编号和可播放次序仍与真实片单一致。

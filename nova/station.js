@@ -1,4 +1,4 @@
-// 片墙至少 40 个位置，未填位不映射影片；只在用户开启时预览当前一部。
+// 片墙与星图共用总容量，未填位不指定画幅；只在用户开启时预览当前一部。
 (()=>{
  const vault=$('#vault'),tiles=$('#tiles'),modes=$$('#modes button'),tease=$('#tease');
  let layout='wall',active=0,drag=null,blocked=false,previews=false,delay=0,px=0,py=0;
@@ -6,7 +6,7 @@
  let slots;
  function populate(){
   if(slots)return;
-  slots=Array.from({length:Math.max(40,films.length)},(_,i)=>{
+  slots=Array.from({length:Math.max(filmCapacity,films.length)},(_,i)=>{
    const f=films[i],el=make(f?'button':'div','cell'+(f?'':' spare'));
    if(f){
     el.novaFilm=f;window.paintProgress?.(el,f);el.append(make('strong','',f.title));el.classList.toggle('vertical',!!f.vertical);
@@ -126,7 +126,7 @@
   sound.cue('scan',0);
  },{passive:false});
  let hover=make('div','hoverFilm');hover.hidden=true;sky.append(hover);
- $('#stars').onpointerover=e=>{let target=e.target.closest('.starNode:enabled');if(!target||dragSky||e.pointerType==='touch')return;const p=points.find(p=>p.el===target);if(!p)return;hover.replaceChildren(artwork(p.film),make('span','',p.film.title+' · '+p.film.duration));hover.hidden=false;hover.style.left=Math.min(sw-170,Math.max(5,p.x-80))+'px';hover.style.top=(p.y>135?p.y-128:p.y+35)+'px'};
+ $('#stars').onpointerover=e=>{let target=e.target.closest('.starNode:enabled');if(!target||dragSky||e.pointerType==='touch')return;const p=points.find(p=>p.el===target);if(!p)return;hover.replaceChildren(artwork(p.film,false,true),make('span','',p.film.title+' · '+p.film.duration));hover.hidden=false;hover.style.left=Math.min(sw-170,Math.max(5,p.x-80))+'px';hover.style.top=(p.y>135?p.y-128:p.y+35)+'px'};
  $('#stars').onpointerout=()=>hover.hidden=true;sky.addEventListener('pointerdown',()=>hover.hidden=true);addEventListener('room',()=>hover.hidden=true);
  $('#stars').addEventListener('dblclick',e=>{if(e.target.closest('button:enabled')){if(motion)flight.warp(.89);play(group,idx)}});
  // 中央引力井：用已有星位做向心运动，缩短动效时直接抵达。

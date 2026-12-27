@@ -12,8 +12,8 @@ window.novaIndex=(()=>{
    (!duration.value||duration.value===(s<60?'short':s<180?'mid':'long'));
  }
  function paint(items){
-  const t=items.reduce((a,f)=>a+seconds(f),0),v=items.filter(f=>f.vertical).length;
-  $('#totalLine').textContent=items.length+' / '+all.length+' 部　·　横屏 '+(items.length-v)+'　竖屏 '+v+'　·　总时长 '+Math.floor(t/60)+':'+pad(t%60);
+  const t=items.reduce((a,f)=>a+seconds(f),0),v=items.filter(f=>f.vertical).length,s=items.filter(f=>f.square).length;
+  $('#totalLine').textContent=items.length+' / '+all.length+' 部　·　横屏 '+(items.length-v-s)+'　竖屏 '+v+(s?'　方形 '+s:'')+'　·　总时长 '+Math.floor(t/60)+':'+pad(t%60);
   files.classList.toggle('compact',items.length<=6);
   for(const card of files.children){const f=card.novaFilm;
    card.querySelector('.caption').append(make('small','', [f.type,f.credit].filter(Boolean).join('　/　')));
