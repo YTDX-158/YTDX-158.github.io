@@ -71,10 +71,11 @@ function mountModels(){
  let planets;
  function makePlanet(f,i){
   const obj=group3(orbs),color=[0xffa338,0x4ac7ff,0xff76bc,0x6bffe0,0x9474ff][i%5];
-  const mat=new T.ShaderMaterial({uniforms:{pigment:{value:new T.Color(color)},seed:{value:i*7.8},kind:{value:i%8},detail:{value:0},weather:{value:0}},vertexShader:`varying vec3 pos,n;void main(){pos=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-   fragmentShader:`varying vec3 pos,n;uniform vec3 pigment;uniform float seed,kind,detail,weather;
+  const mat=new T.ShaderMaterial({uniforms:{exposure:{value:1},well:{value:new T.Vector3()},pigment:{value:new T.Color(color)},seed:{value:i*7.8},kind:{value:i%8},detail:{value:0},weather:{value:0}},vertexShader:`varying vec3 pos,n;varying vec2 screenPx;void main(){pos=position;n=normalMatrix*normal;vec4 eye=modelViewMatrix*vec4(position,1.);screenPx=vec2(eye.x,-eye.y);gl_Position=projectionMatrix*eye;}`,
+   fragmentShader:`varying vec3 pos,n;varying vec2 screenPx;uniform float exposure;uniform vec3 well;uniform vec3 pigment;uniform float seed,kind,detail,weather;
    float strata(vec3 p){return sin(p.y+sin(p.z*1.3+seed)+sin(p.x*.9+p.y*.3));}
    void main(){
+    if(well.z>0.&&distance(screenPx,well.xy)<well.z)discard;
     vec3 v=normalize(n);float sunlight=dot(v,normalize(vec3(-.61,.64,.42)));
     float gas=sin(40.*pos.y+1.3*strata(pos*6.)+.45*strata(pos*19.));
     float land=strata(pos*6.)+.46*strata(pos*18.)+.24*strata(pos*43.)+.13*strata(pos*100.);
@@ -105,7 +106,7 @@ function mountModels(){
     if(kind==4.)c+=vec3(1.,.31,.038)*(1.-smoothstep(.012,.108,abs(land)));
     c+=.64*ocean*(1.-cloud)*pow(max(0.,dot(v,normalize(vec3(-.37,.39,.84)))),96.);
     c+=detail*rim*vec3(.31,.62,.9)*smoothstep(-.56,.43,sunlight);
-    gl_FragColor=vec4(c,1.);}`});
+    gl_FragColor=vec4(c*exposure,1.);}`});
   const globe=mesh(obj,planetGeo,mat,0,0,0);
   if(f.detail||i%8===5){
    const hoop=halo(obj,i===0?gold:neon,0,0,0,1.38,.028);hoop.rotation.set(1.27,.3,.4);
@@ -215,8 +216,11 @@ function mountModels(){
    const u=smooth(approach),compact=group.length>15&&r.width<620;
    for(const {obj,f,globe,moon,spin} of planets){
     const p=planetSlots.get(f),selected=f===group[idx];obj.visible=!!p&&(!close||selected);if(!obj.visible)continue;
-    const k=selected?u:0,rad=(innerWidth<700?11:16)*p.k*(selected?1.22:compact?.68:1);
-    obj.position.set(r.x+p.x*(1-k)+r.width*.5*k,-r.y-p.y*(1-k)-r.height*.49*k+Math.min(32,r.height*.05)*4*k*(1-k),40+60*k);
+    const k=selected?u:0,rad=(innerWidth<700?11:16)*p.k*(selected?1.22+.32*focusDepth:compact?.74:1);
+    obj.position.set(r.x+p.x*(1-k)+r.width*.5*k,-r.y-p.y*(1-k)-r.height*.49*k+Math.min(32,r.height*.05)*4*k*(1-k),40+p.depth*500*(1-k)+300*k);
+    const light=globe.material.uniforms;
+    light.exposure.value=(p.shade+(selected?.18:0))*(1-k)+k;
+    light.well.value.set(r.x+centerX,r.y+centerY,p.depth<0&&!close?span*.06:0);
     obj.scale.setScalar(rad*(1-k)+Math.min(r.width,r.height)*(innerWidth<700?.228:.257)*k);
     globe.geometry=k>.08?detailGeo:selected?ballGeo:planetGeo;
     globe.rotation.y=clock3*spin+dragTurn*k;

@@ -36,3 +36,8 @@ body:not(.has3d) #survey,.surveying :is(#paths,#stars,#core,#zoom button:not(#su
 @media(orientation:landscape) and (max-height:550px){#home .dock,#home .docktitle{display:contents}#home .docktitle>:not(#showcase),#home #quick{display:none}
  #showcase{position:absolute;bottom:4%;left:var(--gutter);padding:7px 12px}#zoom{top:auto;bottom:2%;left:3%}#zoom button{height:30px}#coach{width:215px}.surveyLabel{bottom:1%}}
 @media(orientation:portrait){.surveying #sky:after{width:min(40vh,76%)}.surveyLabel{bottom:3%}}
+
+/* 星球经过暗核后方时，把鼠标落点让给黑洞；键盘仍可通过方向键选片。 */
+#sky .starNode:enabled:not(:hover,:focus-visible){opacity:var(--distance,1)}
+#sky #stars .starNode.eclipsed{opacity:0;pointer-events:none}
+#sky #core{z-index:52}

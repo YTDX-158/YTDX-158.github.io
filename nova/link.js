@@ -7,7 +7,7 @@ window.itinerary=(()=>{
   try{history[push?'pushState':'replaceState']({nova26:state},'',url);here=location.href}catch{}
  }
  function snapshot(){
-  const snap={room:view,facets:view==='index'?window.novaIndex?.snapshot():undefined,filter,query:$('#query').value,selected:group[idx]?.video,angle,tilt,magnify,panX,panY,
+  const snap={room:view,facets:view==='index'?window.novaIndex?.snapshot():undefined,filter,query:$('#query').value,selected:group[idx]?.video,angle,tilt,magnify,panX,panY,yaw,focusDepth,orbitClock,
    near:body.classList.contains('surveying'),scroll:$('#'+view).scrollTop,lab:body.dataset.lab,
    caseName:$('#cases [aria-pressed=true]')?.textContent,stage:$('#labstage').scrollTop};
   dispatchEvent(new CustomEvent('keepRoom',{detail:snap}));return snap;
@@ -24,7 +24,7 @@ window.itinerary=(()=>{
    const at=group.findIndex(f=>f.video===s.selected);if(at>=0)idx=at;
    if(view==='reel')rotate(0);
    if(view==='atlas'){
-    stopDrift();angle=s.angle;tilt=s.tilt;magnify=s.magnify;panX=s.panX||0;panY=s.panY||0;orbitTime=0;
+    stopDrift();angle=s.angle;tilt=s.tilt;yaw=s.yaw||0;orbitClock=s.orbitClock||0;focusDepth=s.focusDepth||0;magnify=s.magnify;panX=s.panX||0;panY=s.panY||0;orbitTime=0;
     $('#resetSky').textContent=Math.round(magnify*100)+'%';starSize();selectStar(idx);
    }
   }

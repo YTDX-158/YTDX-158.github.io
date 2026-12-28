@@ -48,7 +48,7 @@ const optics=(()=>{
  ${silhouette}
  varying vec2 uv;uniform sampler2D sky;uniform vec4 rect;uniform float flash,mode,gravity,energy,solar,burst;
  const vec3 ice=vec3(.16,.8,1.0),pink=vec3(.87,.26,1.0);
- uniform vec2 orbitView;uniform sampler2D hull,rotor;uniform float spinReady;
+ uniform vec3 orbitView;uniform sampler2D hull,rotor;uniform float spinReady;
  uniform vec4 passage; // center.xy, full width, seconds; zero width disables the pass
  float jet(vec2 p,vec2 port,float w){
   vec2 v=p-port;v.y=v.y*.333+v.x*.117;
@@ -110,8 +110,8 @@ const optics=(()=>{
   float d=length(p);
   p=mat2(.9741205,.22603,-.22603,.9741205)*p;
   vec2 observer=p;
-  p.y/=cos(orbitView.x);p/=max(.55,1.+p.y*.1675*sin(orbitView.x));
-  float r=length(p),a=atan(p.y,p.x)-orbitView.y*2.45;
+  p.y/=cos(orbitView.x);p/=max(.55,1.+p.y*.4527*sin(orbitView.x));
+  float r=length(p),a=atan(p.y,p.x)-orbitView.y*2.45-orbitView.z;
   // 屏幕向下为正。花纹、色带跟随星图转角，亮度只做微弱呼吸。
   // 内快外慢；差速只作用于盘内细节，保留旋臂轮廓。
   float spiral=sin(a*2.+3.6*log(r+.018)+.32*sin(5.*a-orbitView.y*1.8+38.*r));
@@ -123,15 +123,18 @@ const optics=(()=>{
   float mask=smoothstep(.077,.092,d);
   // 两道疏淡的星云臂，和中远景粒子保持同相，不使用独立时间轴。
   vec3 mist=vec3(0.);
-  if(r<1.55){
-   vec2 skyP=rot(-.105*orbitView.y)*p;
-   float curl=sin(2.*atan(skyP.y,skyP.x)+3.85*log(r+.04));
+  if(d<1.55){
+   vec2 farPlane=observer;
+   farPlane.y/=cos(orbitView.x*.64);
+   vec2 skyP=rot(-.105*orbitView.y-.34*orbitView.z)*farPlane;
+   float farR=length(skyP);
+   float curl=sin(2.*atan(skyP.y,skyP.x)+3.85*log(farR+.04));
    float fog=pow(.5+.5*curl,3.)*(.35+.65*noise(skyP*8.));
-   mist=mix(vec3(.05,.36,.64),vec3(.31,.12,.57),.5+.5*skyP.x)*fog*.23*smoothstep(.14,.37,r)*(1.-smoothstep(.56,1.5,r));
+   mist=mix(vec3(.05,.36,.64),vec3(.31,.12,.57),.5+.5*skyP.x)*fog*.34*smoothstep(.14,.37,farR)*(1.-smoothstep(.56,1.5,farR));
   }
   // 中景云丝与近尘共用角度，在轨道之间留出暗带，外缘渐隐。
   if(r>.145&&r<.79){
-   vec2 q=rot(-.69*orbitView.y)*p;
+   vec2 q=rot(-.69*orbitView.y-orbitView.z)*p;
    float grain=noise(q*9.4)+.46*noise(q*23.)+.21*noise(q*56.);
    float lane=sin(2.*atan(q.y,q.x)+5.6*log(r+.03)+1.9*(grain-.8));
    float veil=smoothstep(.15,.32,r)*(1.-smoothstep(.44,.79,r));
@@ -145,15 +148,15 @@ const optics=(()=>{
   float side=clamp(observer.x/.14,-1.,1.);
   // 背盘在暗核上缘弯折成一条次像，正面盘略亮。
   float lensed=length(observer*vec2(.84,1.));
-  float arch=exp(-abs(lensed-.109)*154.)*(1.-nearSide)*smoothstep(.082,.10,d);
+  float arch=exp(-abs(lensed-.109)*136.)*(1.-nearSide)*smoothstep(.082,.10,d);
   belt*=mix(.7,1.06,nearSide)*(1.-.34*side);
-  mist+=vec3(.37,.72,1.)*arch*(.57-.22*side);
+  mist+=vec3(.37,.72,1.)*arch*(.74-.22*side);
   vec3 glow=mix(vec3(.4,.64,1.),c,inner);
   return mist+glow*(halo+belt*2.4*inner)*mask+vec3(.55,.88,1.)*(.0019/(.0018+abs(d-.088))+.002/(.002+abs(r-.134))*mask)+vec3(.09,.18,.34)*(1.-smoothstep(.015,.085,d));
  }
  void main(){
   if(mode>0.5){vec2 local=(uv-rect.xy)/rect.zw-.5;float d=length(local);
-   float spin=(.008+.14*gravity)/(.016+d*d)-orbitView.y*.14;
+   float spin=(.008+.14*gravity)/(.016+d*d)-orbitView.y*.14-orbitView.z;
    vec2 bend=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*local;
    vec2 ray=bend*(1.-.0057/(d*d+.002));
    vec3 stars=texture2D(sky,clamp(vec2(.18,.28)+ray*.59,0.,1.)).rgb;
@@ -424,7 +427,7 @@ const optics=(()=>{
    const shift=petite&&started!==null?.11:0;
    drop=frozen||map||amount>0?0:drop+(shift-drop)*.084;
    if(!map){alignRing();gl.uniform4fv(loc.rig,rig);gl.uniform1f(loc.bank,bank)}
-   gl.uniform2f(loc.orbitView,mapBox[4]||.72,mapBox[5]||0);
+   gl.uniform3f(loc.orbitView,mapBox[4]||.86,mapBox[5]||0,mapBox[6]||0);
    gl.uniform4fv(loc.rect,map?mapBox.slice(0,4):[box[0],box[1]+drop,box[2],box[3]]);gl.uniform2fv(loc.visor,center);gl.uniform2f(loc.aim,turn,pitch);gl.uniform2f(loc.ratio,petite?1330/1100:16/9,innerHeight/innerWidth);
    gl.uniform1f(loc.t,phase);gl.uniform1f(loc.focus,lock);gl.uniform1f(loc.travel,amount);gl.uniform1f(loc.flash,light);gl.uniform1f(loc.mode,+map);
    gl.uniform1f(loc.gravity,gravity);gl.uniform1f(loc.energy,energy);gl.uniform1f(loc.solar,solar);gl.uniform1f(loc.burst,burst);

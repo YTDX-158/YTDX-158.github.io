@@ -115,7 +115,7 @@ video.onerror=()=>{if(player.open&&video.hasAttribute('src'))$('#error').hidden=
 $('#lucky').onclick=()=>{if(!bag.length){bag=films.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){let k=Math.floor(Math.random()*(i+1));[bag[i],bag[k]]=[bag[k],bag[i]]}if(bag.length>1&&bag.at(-1)===prevPick)bag.unshift(bag.pop())}prevPick=bag.pop();play(films,prevPick)};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||player.open)return;if(e.target.matches('input,select')){if(e.key==='Escape')e.target.blur();return}
  if(inTransit){if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();arrive()}return}
- if(e.key==='Escape'){if(body.classList.contains('surveying')){$('#survey').click();return}if(!$('#observatory').hidden||!$('#coach').hidden){$('#observatory').hidden=$('#coach').hidden=true;$('#phase').setAttribute('aria-expanded','false');return}go(view==='limen'?'atlas':'home');return}
+ if(e.key==='Escape'){if(body.classList.contains('surveying')){$('#survey').click();return}if(view==='atlas'&&focusDepth>0){resetView();return}if(!$('#observatory').hidden||!$('#coach').hidden){$('#observatory').hidden=$('#coach').hidden=true;$('#phase').setAttribute('aria-expanded','false');return}go(view==='limen'?'atlas':'home');return}
  if(view==='atlas'&&group.length){
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();selectStar(idx+(e.key==='ArrowRight'?1:-1),true);if(!body.classList.contains('surveying'))points[idx]?.el.focus({preventScroll:true})}
   else if(e.key==='Enter'&&(e.target===body||e.target.matches('nav [aria-current],.starNode[aria-pressed=true]'))){e.preventDefault();play(group,idx)}
@@ -175,9 +175,9 @@ const sky=$('#sky'),paths=$('#paths'),pen=paths.getContext('2d'),keyName='ytdx-s
 let watched=new Set();try{watched=new Set(JSON.parse(localStorage.getItem(keyName)||'[]'))}catch{}
 const identity=f=>films.includes(f)?f.video:'sample-'+all.indexOf(f);
 video.addEventListener('playing',()=>{if(!queue[current])return;watched.add(identity(queue[current]));try{localStorage.setItem(keyName,JSON.stringify([...watched]))}catch{}});
-let points=[],bands=[],angle=.4,tilt=.72,dragSky=null,sw=0,sh=0,span=0,orbitFrame=0,orbitTime=0,falling=false;
+let points=[],bands=[],angle=.4,tilt=.86,dragSky=null,sw=0,sh=0,span=0,orbitFrame=0,orbitTime=0,falling=false;
 const skyPresses=new Set();
-const skyHome={angle:.4,tilt:.72,zoom:1},axisX=Math.cos(.228),axisY=Math.sin(.228);
+const skyHome={angle:.4,tilt:.86,zoom:1},axisX=Math.cos(.228),axisY=Math.sin(.228);
 let panX=0,panY=0,centerX=0,centerY=0,skyBox,trackX,trackY;
 const nearView=()=>body.classList.contains('surveying');
 function starSize(){
@@ -189,9 +189,9 @@ function starSize(){
  plot();
 }
 function alignSky(){
- span=Math.min(sw,sh*1.24)*magnify;
+ span=Math.min(sw*.963,sh*1.085)*magnify;
  panX=Math.max(-.28,Math.min(.28,panX));panY=Math.max(-.27,Math.min(.27,panY));
- centerX=sw*(.5+panX);centerY=sh*(.5+panY);
+ centerX=sw*(.5+panX);centerY=sh*(.465+panY);
  const diameter=span*.67,c=$('#core');
  if(trackX!==centerX||trackY!==centerY||trackSpan!==span){
   c.style.left=centerX+'px';c.style.top=centerY+'px';c.style.width=diameter*.166+'px';
@@ -199,44 +199,74 @@ function alignSky(){
  // 作品、吸积盘、尘埃、远景只从这一处取相机和旋转相位。
  const cx=(skyBox.left+centerX)/innerWidth,cy=(skyBox.top+centerY)/innerHeight;
  const w=diameter/innerWidth,h=diameter/innerHeight;
- optics.map=[cx-w/2,cy-h/2,w,h,tilt,angle];
- flight.map=[cx,cy,span/innerWidth,span/innerHeight,tilt,angle];
+ optics.map=[cx-w/2,cy-h/2,w,h,tilt,angle,yaw];
+ flight.map=[cx,cy,span/innerWidth,span/innerHeight,tilt,angle,yaw];
 }
-function project(r,a){
- const u=r*Math.cos(a),v=r*Math.sin(a),z=v*Math.sin(tilt),k=1/(1-z/4),y=v*Math.cos(tilt);
- return [centerX+span*k*(axisX*u+axisY*y),centerY+span*k*(axisX*y-axisY*u),k];
+// 每轨在自己的局部平面公转；yaw 只转相机，近观时 angle 留给自转。
+const planes=[{incline:.43,node:.28,drift:.46},{incline:-.27,node:1.48,drift:.12},{incline:-.12,node:.38,drift:-.19}];
+let yaw=0,trackYaw,focusDepth=0,orbitClock=0;
+const phaseOf=p=>p.a+angle+orbitClock*planes[p.band].drift;
+const focal=1.48;
+function project(r,a,band=bands.indexOf(r),pitch=tilt){
+ const plane=planes[band],node=plane?.node||0,inc=plane?.incline||0;
+ const u=r*Math.cos(a-node),v=r*Math.sin(a-node),rise=v*Math.sin(inc),flat=v*Math.cos(inc);
+ const c=Math.cos(node+yaw),s=Math.sin(node+yaw),x=c*u-s*flat,along=s*u+c*flat;
+ const y=along*Math.cos(pitch)-rise*Math.sin(pitch),z=along*Math.sin(pitch)+rise*Math.cos(pitch);
+ const k=1/(1-z/focal);
+ return [centerX+span*k*(axisX*x+axisY*y),centerY+span*k*(axisX*y-axisY*x),k,z];
 }
-// Inverse of the perspective orbit plane. A grab at the bottom turns opposite a grab at the top.
-function unproject(x,y){
- const dx=(x-centerX)/span,dy=(y-centerY)/span,u=axisX*dx-axisY*dy,v=(axisY*dx+axisX*dy)/Math.cos(tilt);
- return {r:Math.hypot(u,v)/(1+v*Math.sin(tilt)/4),a:Math.atan2(v,u)};
+// 轨迹与作品取同一投影，前后半圈分开上色；公转时复用路径。
+function makeTrack(radius,band){
+ const back=new Path2D(),front=new Path2D();let last=project(radius,0,band);
+ for(let j=1;j<=144;j++){
+  const next=project(radius,j*Math.PI/72,band),path=next[3]+last[3]>0?front:back;
+  path.moveTo(last[0],last[1]);path.lineTo(next[0],next[1]);last=next;
+ }
+ return {back,front};
 }
-// Orbital tracks depend on the viewport and tilt, not the moving star angle.
+function drawTracks(){
+ const colors=['#abdbff','#bdacff','#83eaff'];
+ pen.save();pen.setLineDash([]);
+ tracks.forEach(({back,front},i)=>{
+  pen.strokeStyle=colors[i];pen.lineWidth=.88;pen.globalAlpha=.25;pen.stroke(back);
+  pen.lineWidth=1.3;pen.globalAlpha=.69;pen.stroke(front);
+ });
+ // 暗核和吸积盘内侧遮住后方线条，前景星球仍可从上方经过。
+ pen.globalCompositeOperation='destination-out';pen.globalAlpha=1;
+ pen.beginPath();pen.arc(centerX,centerY,span*.061,0,Math.PI*2);pen.fill();pen.restore();
+}
 let visits=[],visitPoints,visitCount;
 let tracks,trackTilt,trackSpan,trackBands;
-function plot(){if(view!=='atlas'||!skyBox)return;alignSky();if(!motion)dispatchEvent(new Event('position3d'));
+function plot(){if(view!=='atlas'||!skyBox)return;alignSky();
+ if(!motion)dispatchEvent(new Event('position3d'));
  pen.clearRect(0,0,sw,sh);
- if(trackBands!==bands||trackTilt!==tilt||trackSpan!==span||trackX!==centerX||trackY!==centerY){
-  trackX=centerX;trackY=centerY;
-  trackBands=bands;trackTilt=tilt;trackSpan=span;
-  tracks=[...bands,.118,.129,.466].map(radius=>{
-   const curve=new Path2D();
-   for(let i=0;i<=160;i++){const [x,y]=project(radius,i*Math.PI/80);curve.lineTo(x,y)}
-   return curve;
-  });
+ if(trackBands!==bands||trackTilt!==tilt||trackYaw!==yaw||trackSpan!==span||trackX!==centerX||trackY!==centerY){
+  trackX=centerX;trackY=centerY;trackBands=bands;trackTilt=tilt;trackSpan=span;trackYaw=yaw;
+  tracks=bands.map(makeTrack);
  }
- for(const [i,curve] of tracks.entries()){
-  const band=i<bands.length;
-  pen.strokeStyle=band?'#81dfff9c':'#8ed6ff54';pen.lineWidth=band?1.15:.75;pen.setLineDash(band?[]:[2,5]);pen.stroke(curve);
- }
+ drawTracks();
  const active=group.length?points[idx]:null;
  for(const p of points){
-  const [x,y,k]=project(p.radius,p.a+angle);p.x=x;p.y=y;p.k=k;
-  p.el.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+k+')';
-  const z=p===active?99:Math.round(50*k);
-  if(p.z!==z){p.z=z;p.el.style.zIndex=z}
+  const [x,y,k,z]=project(p.radius,phaseOf(p),p.band);
+  const dist=Math.hypot(x-centerX,y-centerY)/span,behind=z<0&&dist<.061;
+  p.x=x;p.y=y;p.depth=z;p.k=k*(1+.39*z);p.shade=(.92+.47*z)*(1-(p===active?0:.35*focusDepth));
+  p.el.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+p.k+')';
+  const layer=p===active&&focusDepth>.5&&z>0?95:Math.round(52+70*z);
+  if(p.z!==layer){p.z=layer;p.el.style.zIndex=layer}
+  if(p.hidden!==behind){p.hidden=behind;p.el.classList.toggle('eclipsed',behind)}
+  const brightness=Math.min(1,p.shade+(p===active?.25:0)).toFixed(2);
+  if(p.opacity!==brightness){p.opacity=brightness;p.el.style.setProperty('--distance',brightness)}
  }
- if(active){pen.beginPath();pen.moveTo(centerX,centerY);pen.lineTo(active.x,active.y);pen.strokeStyle='#a5ffffbd';pen.setLineDash([4,6]);pen.stroke()}
+ if(active&&!active.hidden){
+  const alpha=phaseOf(active);
+  pen.save();pen.setLineDash([]);pen.lineWidth=2;pen.strokeStyle='#b2faff';
+  let last=active;
+  for(let j=1;j<=14;j++){
+   const [x,y]=project(active.radius,alpha-j*.025,active.band);
+   pen.globalAlpha=(15-j)*.055;pen.beginPath();pen.moveTo(last.x,last.y);pen.lineTo(x,y);pen.stroke();last={x,y};
+  }
+  pen.restore();
+ }
  // 只有换筛选或新片起播才需要重建连线顺序。每个星点只投影一次。
  if(visitPoints!==points||visitCount!==watched.size){
   const byId=new Map();for(const p of points)if(p.film)byId.set(identity(p.film),p);
@@ -253,7 +283,8 @@ function orbit(now){
   const dt=orbitTime?Math.min(64,now-orbitTime):Math.min(16,now);
   orbitTime=now;
   const decay=Math.exp(-dt/158);
-  angle+=(near?0:.000054*dt)+velocity*158*(1-decay);
+  const inertia=velocity*158*(1-decay);
+  if(near)angle+=inertia;else{angle+=.000075*dt;orbitClock+=.000075*dt;if(velocity)yaw+=inertia}
   velocity*=decay;if(Math.abs(velocity)<.000002)velocity=0;
   plot();
  }
@@ -263,7 +294,7 @@ function resumeOrbit(){if(!orbitFrame&&view==='atlas')orbitFrame=novaSchedule(or
 let starPulses=[],lastStar=-Infinity;
 function selectStar(i,audible=false){
  if(!group.length)return;if(audible)stopDrift();const target=(i+group.length)%group.length;
- if(audible&&idx===target)return;
+ if(audible&&idx===target){focusStar(idx);return}
  for(const pulse of starPulses)pulse.cancel();starPulses=[];idx=target;const f=group[idx];
  points.forEach((p,j)=>{if(p.film)p.el.setAttribute('aria-pressed',j===idx)});
  $('#pick').textContent=f.title;$('#sector').classList.toggle('award',!!f.note?.includes('三等奖'));$('#desc').textContent=[frameLabel(f),f.duration,f.type].join(' · ');
@@ -282,7 +313,7 @@ function selectStar(i,audible=false){
 }
 // 空位仅属于星图，不生成虚构的影片、封面、播放地址或观看记录。
 function refreshAtlas(){
- stopDrift();
+ stopDrift();focusDepth=0;
  const slots=films.map((film,i)=>({film,id:i+1}));
  // 预留位不指定画幅，仅在全部视图出现；筛选只统计真实作品。
  for(let j=slots.length;j<filmCapacity;j++)slots.push({id:j+1});
@@ -290,7 +321,7 @@ function refreshAtlas(){
  const layer=[Math.round(n*.22),Math.round(n*.33)];layer.push(n-layer[0]-layer[1]);
  bands=[.195,.31,.43];points=[];$('#stars').replaceChildren();sky.classList.add('dense');sky.classList.toggle('crowded',group.length>15);
  // 将前几部实际作品分散在不同轨道，编号和可播放次序仍与真实片单一致。
- const places=layer.flatMap((num,b)=>Array.from({length:num},(_,j)=>({radius:bands[b],a:j*Math.PI*2/num+b*.71})));
+ const places=layer.flatMap((num,b)=>Array.from({length:num},(_,j)=>({band:b,radius:bands[b],a:j*Math.PI*2/num+b*.71})));
  let step=Math.round(n*.42);const gcd=(a,b)=>b?gcd(b,a%b):a;while(gcd(step,n)!==1)step++;
  visible.forEach(({film,id},i)=>{
   const el=make('button','starNode'),label=pad(id);
@@ -301,7 +332,7 @@ function refreshAtlas(){
   }else el.setAttribute('aria-label','星点 '+label+' 暂无作品');
   $('#stars').append(el);points.push({el,film,...places[(i*step)%n]});
  });
- $('#guide').textContent=group.length+' 部作品　/　'+n+' 星位　·　拖轨旋转　空白上下倾斜　双击复位';
+ $('#guide').textContent=group.length+' 部作品　/　'+n+' 星位　·　左右环视　上下倾斜　双击空白复位';
  $('#inspect').hidden=!group.length;starSize();selectStar(idx);resumeOrbit();
 }
 $('#west').onclick=()=>selectStar(idx-1,true);$('#east').onclick=()=>selectStar(idx+1,true);
@@ -309,21 +340,29 @@ $('#launch').onclick=$('#lensPlay').onclick=()=>play(group,idx);
 let suppress=false,velocity=0,lastDrag=0,focusTimer,glide;
 const deltaArc=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function stopDrift(){clearTimeout(focusTimer);glide?.kill();glide=null;velocity=0}
-function glideSky(a,t=tilt,z=magnify,x=panX,y=panY){
- stopDrift();const o={a:angle,t:tilt,z:magnify,x:panX,y:panY};
- const update=()=>{angle=o.a;tilt=o.t;magnify=o.z;panX=o.x;panY=o.y;$('#resetSky').textContent=Math.round(magnify*100)+'%';plot()};
- const end={a:angle+deltaArc(a-angle),t,z,x,y};
+function glideSky(a,t=tilt,z=magnify,x=panX,y=panY,az=yaw,focus=0){
+ stopDrift();const o={a:angle,t:tilt,z:magnify,x:panX,y:panY,az:yaw,f:focusDepth};
+ const update=()=>{angle=o.a;tilt=o.t;magnify=o.z;panX=o.x;panY=o.y;yaw=o.az;focusDepth=o.f;$('#resetSky').textContent=Math.round(magnify*100)+'%';plot()};
+ const end={a:angle+deltaArc(a-angle),t,z,x,y,az:yaw+deltaArc(az-yaw),f:focus};
  if(!motion){Object.assign(o,end);update();return}
- glide=gsap.to(o,{...end,duration:.68,ease:'power3.inOut',onUpdate:update,onComplete:()=>{glide=null;orbitTime=0}});
+ glide=gsap.to(o,{...end,duration:.86,ease:'power3.inOut',onUpdate:update,onComplete:()=>{glide=null;orbitTime=0}});
 }
 function focusStar(i){
  if(nearView()||!motion||!points[i])return;
- // 等待双击判定时仍继续巡航，只延后自动对焦。
- focusTimer=setTimeout(()=>{if(view==='atlas'&&idx===i&&!player.open&&!nearView())glideSky(1.26-points[i].a,tilt,Math.min(1.12,magnify),0,0)},310);
+ // 先给双击放映留出时间，再把目标转到朝向镜头的一侧。
+ focusTimer=setTimeout(()=>{
+  if(view!=='atlas'||idx!==i||player.open||nearView())return;
+  const p=points[i],offset=phaseOf(p)-angle,target=(p.band===0?.98:1.28)-yaw-offset;
+  const scale=sw<560?1.06:1.11,t=.96;
+  const [x,y]=project(p.radius,offset+target,p.band,t);
+  const fit=(v,bound,limit)=>Math.min(limit,Math.max(-limit,bound-v));
+  const dx=(x-centerX)*scale/magnify/sw,dy=(y-centerY)*scale/magnify/sh;
+  glideSky(target,t,scale,fit(dx,.12,sw<560?.008:.055),fit(dy,.23,.052),yaw,1);
+ },310);
 }
-function resetView(){if(!nearView())glideSky(skyHome.angle,skyHome.tilt,skyHome.zoom,0,0)}
+function resetView(){if(!nearView())glideSky(skyHome.angle,skyHome.tilt,skyHome.zoom,0,0,0)}
 function zoomAt(z,x=centerX,y=centerY,dx=0,dy=0){
- stopDrift();const next=Math.max(.7,Math.min(1.46,z)),k=next/magnify;
+ stopDrift();focusDepth=0;const next=Math.max(.7,Math.min(1.46,z)),k=next/magnify;
  panX+=(dx+(1-k)*(x-centerX))/sw;panY+=(dy+(1-k)*(y-centerY))/sh;
  magnify=next;$('#resetSky').textContent=Math.round(next*100)+'%';plot();dispatchEvent(new Event('position3d'));
 }
@@ -336,32 +375,23 @@ sky.addEventListener('pointerdown',e=>{
 },true);
 sky.onpointerdown=e=>{
  if(e.button!==0||!e.isPrimary)return;suppress=false;if(e.target.closest('#core'))return;
- const r=sky.getBoundingClientRect(),p=unproject(e.clientX-r.left,e.clientY-r.top);
- const onRing=e.target.closest('.starNode')||bands.some(a=>Math.abs(a-p.r)*span<13);
- dragSky={id:e.pointerId,x:e.clientX,y:e.clientY,r,a:angle,t:tilt,rad:p.a,kind:nearView()?'planet':onRing?'ring':''};lastDrag=performance.now();
+ const r=sky.getBoundingClientRect();
+ dragSky={id:e.pointerId,x:e.clientX,y:e.clientY,r,a:angle,t:tilt,az:yaw,kind:nearView()?'planet':'orbit'};lastDrag=performance.now();
 };
 sky.onpointermove=e=>{
  const g=dragSky;if(!g||g.id!==e.pointerId)return;
  const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.hypot(dx,dy)<6&&!suppress)return;
  if(!suppress){sky.setPointerCapture(e.pointerId);$('.hoverFilm').hidden=true}
- suppress=true;sound.drag(e);const now=performance.now();
- if(!g.kind)g.kind=Math.abs(dy)>Math.abs(dx)*.88?'tilt':'ring';
- let next=angle;
- if(g.kind==='ring'){
-  const p=unproject(e.clientX-g.r.left,e.clientY-g.r.top);
-  if(p.r>.065&&g.rad!==null)next+=deltaArc(p.a-g.rad);
-  g.rad=p.r>.065?p.a:null;
- }else{
-  if(g.kind==='planet')next=g.a+dx/span*4.25;
-  tilt=Math.max(.32,Math.min(1.12,g.t+dy/span*1.42));
- }
- velocity=Math.max(-.004,Math.min(.004,(next-angle)/Math.max(10,now-lastDrag)));lastDrag=now;angle=next;plot();
+ suppress=true;sound.drag(e);const now=performance.now(),planet=g.kind==='planet';
+ const next=(planet?g.a:g.az)+dx/span*4.25;
+ velocity=Math.max(-.004,Math.min(.004,(next-(planet?angle:yaw))/Math.max(10,now-lastDrag)));lastDrag=now;
+ if(planet)angle=next;else{yaw=next;focusDepth=0}
+ tilt=Math.max(.24,Math.min(planet?1.12:1.36,g.t+dy/span*1.42));plot();
 };
 function releaseSky(e){
  if(!skyPresses.delete(e.pointerId))return;
  if(e.pointerId===dragSky?.id){
   if(e.type==='pointercancel'||!suppress||performance.now()-lastDrag>=95||!motion)velocity=0;
-  else if(velocity&&!nearView())velocity-=.000054;
   dragSky=null;
  }
  orbitTime=0;

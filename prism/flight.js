@@ -48,7 +48,7 @@ const flight=(()=>{
  gl=canvas.getContext('webgl',{alpha:true,antialias:false,depth:false,powerPreference:'low-power'});if(!gl)return;
   const vertex=`precision highp float;
  attribute vec4 a;uniform float dist,phase,warp,aspect,dpr;uniform vec2 pointer;
- uniform vec4 plane;uniform vec2 orbitView;
+ uniform vec4 plane;uniform vec3 orbitView;
  varying float value;varying float color;
  void main(){
   if(plane.z>0.){
@@ -61,13 +61,13 @@ const flight=(()=>{
    }else{
     bool nearDust=a.w>.747;
     float r=nearDust?.118+.393*a.y:.16+1.10*a.y;
-    float arm=a.x+turn*(nearDust?.69:.105);
+    float arm=a.x+orbitView.z*(nearDust?1.:.34)+turn*(nearDust?.69:.105);
     float v=sin(arm)*r,u=cos(arm)*r;
-    float rise=(a.z-.5)*(nearDust?.018:.068);
-    float k=1./(1.-(v*sin(tilt)+rise*cos(tilt))*.25);
+    float rise=(a.z-.5)*(nearDust?.115:.24);
+    float k=1./(1.-(v*sin(tilt)+rise*cos(tilt))*(nearDust?.676:.21));
     vec2 q=mat2(.9741205,-.22603,.22603,.9741205)*vec2(u,v*cos(tilt)-rise*sin(tilt));
     uv=plane.xy+plane.zw*k*q;
-    value=lit*(nearDust?.54:.29)*(.55+.45*a.z);
+    value=lit*(nearDust?.69:.29)*(.55+.45*a.z);
     gl_PointSize=clamp((1.13+1.77*a.z*a.z)*dpr*k,1.,4.5);
    }
    color=a.w;gl_Position=vec4(uv.x*2.-1.,1.-uv.y*2.,0.,1.);return;
@@ -106,7 +106,7 @@ const flight=(()=>{
  function rays(){gl.useProgram(ray);gl.uniform1f(rl.phase,t);gl.uniform1f(rl.warp,burst);gl.uniform1f(rl.dist,speed);gl.uniform2f(rl.pointer,x,-y);gl.uniform1f(rl.aspect,innerWidth/innerHeight);gl.uniform1f(rl.dpr,1);gl.bindBuffer(gl.ARRAY_BUFFER,rayBuffer);gl.enableVertexAttribArray(tails);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,20,0);gl.vertexAttribPointer(tails,1,gl.FLOAT,false,20,16);gl.drawArrays(gl.LINES,0,n*2);gl.disableVertexAttribArray(tails);gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer);gl.vertexAttribPointer(attr,4,gl.FLOAT,false,0,0)}
  function size(){let dpr=Math.min(devicePixelRatio,1.3,1800/innerWidth)*(window.novaScale||1);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(loc.view,canvas.width,canvas.height);gl.uniform1f(loc.dpr,dpr);gl.uniform1f(loc.aspect,innerWidth/innerHeight)}
  addEventListener('resolution',size);addEventListener('resize',size);size();draw=()=>{gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(loc.phase,t);gl.uniform1f(loc.dist,speed);gl.uniform1f(loc.warp,burst);const map=document.body.dataset.view==='atlas';
- if(map&&skyView){gl.uniform4f(loc.plane,skyView[0],skyView[1],skyView[2],skyView[3]);gl.uniform2f(loc.orbitView,skyView[4],skyView[5])}
+ if(map&&skyView){gl.uniform4f(loc.plane,skyView[0],skyView[1],skyView[2],skyView[3]);gl.uniform3f(loc.orbitView,skyView[4],skyView[5],skyView[6]||0)}
  else gl.uniform4f(loc.plane,0,0,0,0);
  gl.uniform2f(loc.pointer,x,-y);gl.drawArrays(gl.POINTS,0,Math.round(n*(window.novaDensity||1)));if(burst>.02&&!map)rays()};canvas.dataset.ready='true';
  }
