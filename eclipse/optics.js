@@ -129,6 +129,16 @@ const optics=(()=>{
    float fog=pow(.5+.5*curl,3.)*(.35+.65*noise(skyP*8.));
    mist=mix(vec3(.05,.36,.64),vec3(.31,.12,.57),.5+.5*skyP.x)*fog*.23*smoothstep(.14,.37,r)*(1.-smoothstep(.56,1.5,r));
   }
+  // 中景云丝与近尘共用角度，在轨道之间留出暗带，外缘渐隐。
+  if(r>.145&&r<.79){
+   vec2 q=rot(-.69*orbitView.y)*p;
+   float grain=noise(q*9.4)+.46*noise(q*23.)+.21*noise(q*56.);
+   float lane=sin(2.*atan(q.y,q.x)+5.6*log(r+.03)+1.9*(grain-.8));
+   float veil=smoothstep(.15,.32,r)*(1.-smoothstep(.44,.79,r));
+   float cloud=smoothstep(.34,1.29,grain)*smoothstep(-.36,.99,lane);
+   vec3 tint=mix(vec3(.07,.58,.86),vec3(.58,.23,.94),smoothstep(-.38,.38,q.x+.28*q.y));
+   mist+=tint*veil*(cloud*.43+.12*exp(-abs(lane-.48)*9.)*grain);
+  }
   // 将快速旋臂限定在内盘，避免它的余光盖过外侧慢速星云。
   float inner=1.-smoothstep(.18,.34,r);
   float nearSide=smoothstep(-.035,.045,observer.y);

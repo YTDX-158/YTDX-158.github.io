@@ -1,4 +1,4 @@
-/* 矩阵只展示轻量封面；四种形态各自拥有完整的浏览和返回路径。 */
+/* 矩阵只展示轻量封面；三种形态各自拥有完整的浏览和返回路径。 */
 #matrix{--matrix-accent:#8defff}
 #matrix .reelTop{padding-bottom:5px}
 .matrixBar{display:flex;align-items:center;gap:18px;flex:none;min-height:51px;margin:0 1px 9px;border-bottom:1px solid #8defff30}
@@ -35,26 +35,29 @@
 #matrix .cell.spare .matrixFrame:before{content:'+';font:200 28px/1 system-ui;color:#8defff66}
 #matrix .matrixSpare{display:block;text-align:center;padding:10px;font-size:11px;color:#8cb3c3;letter-spacing:.18em}
 #matrix[data-formation=wall] .projector,#matrix[data-formation=type][data-expanded=true] .projector{opacity:.16}
-#matrix[data-formation=circle]{--matrix-accent:#c2bcff}
-#matrix[data-formation=circle] .cell:not(.prime) .matrixMeta{min-height:34px;padding:4px 7px;grid-template-columns:17px minmax(0,1fr);column-gap:3px}
-#matrix[data-formation=circle] .cell:not(.prime) strong{font-size:11px}
-#matrix[data-formation=circle] .cell:not(.prime) .matrixMeta small,#matrix[data-formation=circle] .cell:not(.prime) .matrixFormat{display:none}
-#matrix[data-formation=circle] .cell.prime .matrixStart{opacity:.85;width:44px;height:44px}
-#matrix[data-formation=circle] .cell.prime strong{font-size:16px}
-#matrix[data-formation=circle] .projector{opacity:.5}
-#matrix[data-formation=burst]{--matrix-accent:#ffd09e}
-#matrix[data-formation=burst] #matrixSurface{cursor:grab;touch-action:none}
-#matrix[data-formation=burst] .cell:not(.prime) .matrixMeta{min-height:37px;padding:4px 8px}
-#matrix[data-formation=burst] .cell:not(.prime) .matrixMeta small{display:none}
-#matrix[data-formation=burst] .cell.prime .matrixStart{opacity:.85}
+#matrix[data-formation=circle]{--matrix-accent:#bfb8ff}
+#vault[data-form=circle] .projector{opacity:.12}
+#vault[data-form=circle] .projector>*{display:none}
+#vault[data-form=circle] #matrixSurface{cursor:grab;background:radial-gradient(ellipse at center,#091229bf,#02091870 68%,transparent)}
+#twinTracks{display:none;position:absolute;inset:0;pointer-events:none}
+#vault[data-form=circle] #twinTracks{display:block}
+#twinTracks i{position:absolute;left:50%;top:50%;border-radius:50%;border:1px solid currentColor;color:#6eefffbe;box-shadow:0 0 12px #38ddff55,inset 0 0 24px #42e1ff30}
+#twinTracks i+i{color:#bc9cffdb;box-shadow:0 0 12px #9b7bff66,inset 0 0 24px #a479ff38}
+#twinTracks i:after{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px dashed;opacity:.33}
+#vault[data-form=circle] #tiles .cell{--rim:#81eaff;cursor:pointer;transition:border-color .2s,filter .2s;box-shadow:0 3px 9px #0009,0 0 10px #47c4ff36;border-color:var(--rim);border-radius:3px}
+#vault[data-form=circle] #tiles [data-ring=b]{--rim:#c4a7ff}
+#vault[data-form=circle] #tiles .cell:is(.prime,:hover,:focus-visible):not(.spare){border-color:white;box-shadow:0 0 0 1px var(--rim),0 0 16px var(--rim);opacity:1!important}
+#vault[data-form=circle] #tiles .cell:is(:focus-visible,:hover){z-index:102!important;filter:brightness(1.15)}
+#vault[data-form=circle] #tiles .spare{opacity:.73;cursor:default;box-shadow:none;background:#071325b8}
+#vault[data-form=circle] .spare .matrixFrame:before{color:var(--rim);font-size:clamp(14px,2vw,24px)}
+#vault[data-form=circle] .cell :is(.matrixMeta,.matrixFormat,.matrixStart,.matrixSpare){display:none}
+#ringFocus:not([hidden]){display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:105;overflow:hidden;border:1px solid #c5f7ff;padding:0;border-radius:4px;background:#031024;box-shadow:0 0 0 4px #021222,0 0 0 5px #93cdff77,0 0 32px #72bbff55}
+#ringFocus .matrixFrame,#ringFocus :is(img,video){display:block;width:100%;height:100%;object-fit:contain}
+#ringFocus video{position:absolute;inset:0}
+#ringFocus .matrixStart{opacity:.86;width:clamp(23px,3vw,44px);height:auto;aspect-ratio:1;font-size:clamp(10px,1vw,16px)}
+#ringFocus:is(:hover,:focus-visible) .matrixStart{background:#bff7ff;color:#05172a}
 #matrix[data-dragging=true] #matrixSurface{cursor:grabbing}
-#matrix[data-dragging=true] #tiles{transition:none}
 #matrix[data-dragging=true] .cell{pointer-events:none!important}
-#matrixZoom{position:absolute;z-index:150;right:13px;bottom:13px;display:flex;align-items:center;gap:1px;padding:3px;border:1px solid #b4d9ec66;background:#05111eef;box-shadow:0 7px 24px #0005}
-#matrixZoom button{min-width:34px;min-height:34px;padding:5px 9px;font-size:15px}
-#matrixZoom button:hover{background:#a7d9ef;color:#04101b}
-#matrixScale{min-width:45px;text-align:center;font:11px var(--mono);color:#c2dfeb}
-#matrixZoom #matrixReset{font-size:11px;border-left:1px solid #a5d8f644}
 #matrix[data-formation=type]:not([data-expanded=true]) .cell{background:#081626;border:1px solid #a5f4ff99;box-shadow:0 0 12px #6eefff22;opacity:.96;border-radius:1px;pointer-events:none!important}
 #matrix[data-formation=type]:not([data-expanded=true]) #matrixSurface{background:radial-gradient(ellipse at center,#041322cf,transparent 80%)}
 #matrix[data-formation=type]:not([data-expanded=true]) .matrixMeta,#matrix[data-formation=type]:not([data-expanded=true]) .matrixFormat,#matrix[data-formation=type]:not([data-expanded=true]) .matrixStart,#matrix[data-formation=type]:not([data-expanded=true]) .matrixSpare{display:none}
@@ -62,6 +65,11 @@
 #matrix[data-formation=type][data-expanded=true] .cell .matrixMeta,#matrix[data-formation=type][data-expanded=true] .cell .matrixMeta em,#matrix[data-formation=type][data-expanded=true] .cell .matrixMeta strong{display:grid}
 #matrixSignature{position:absolute;z-index:120;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:22px;background:none;border:0;cursor:pointer;pointer-events:auto}
 #matrixSignature b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:900 clamp(90px,16vw,260px)/1 Orbit,system-ui;letter-spacing:.04em;color:transparent;-webkit-text-stroke:1px #b7f3ff55;pointer-events:none;z-index:-1}
+/* 集合成形后只掠过一次，避免循环扫光干扰选片。 */
+body:not(.still) #matrixSignature:not([hidden]) b{background:linear-gradient(110deg,transparent 40%,#a9faff7d 50%,transparent 60%) 130% 0/300% 100% no-repeat;background-clip:text;animation:signatureLight 1.45s .46s ease-in-out both}
+@keyframes signatureLight{to{background-position:-30% 0}}
+body:not(.still) #vault[data-form=circle] :is(#tiles,#twinTracks){animation:ringOpen .62s cubic-bezier(.18,.75,.2,1) both}
+@keyframes ringOpen{from{opacity:0;scale:.83}to{opacity:1;scale:1}}
 #matrixSignature span{padding:12px 25px;background:#092538d9;border:1px solid #9aefffab;box-shadow:0 0 24px #4edfff25;color:#e4fdff;font-size:14px;letter-spacing:.13em}
 #matrixSignature:hover span,#matrixSignature:focus-visible span{background:#b4f6ff;color:#03131e}
 #matrixSignature:focus-visible{outline:2px solid #d7ffff;outline-offset:-6px}
@@ -72,7 +80,7 @@
 #matrix #program>button{height:44px}
 #matrix #program :is(#mBack,#mNext){min-width:42px;padding:0 10px}
 #matrix #program #tease{font-size:12px;padding:0 13px}
-#matrix #program[hidden],#matrixZoom[hidden],#matrixSignature[hidden],#matrixToggle[hidden]{display:none}
+#matrix #program[hidden],#matrixSignature[hidden],#matrixToggle[hidden]{display:none}
 body.still #matrix :is(.cell,#tiles){transition:none}
 #matrix[data-entering=true] .cell{transition:none}
 @media(max-width:700px){
@@ -91,17 +99,12 @@ body.still #matrix :is(.cell,#tiles){transition:none}
  #matrix .cell em{font-size:9px}
  #matrix .matrixMeta small{font-size:9px}
  #matrix .matrixFormat{top:4px;right:4px;padding:2px 3px;font-size:8px}
- #matrix[data-formation=circle] .cell.prime strong{font-size:13px}
- #matrix[data-formation=circle] .cell:not(.prime) strong{font-size:10px}
- #matrix[data-formation=circle] .cell:not(.prime) .matrixMeta{min-height:30px;padding:4px 5px}
  #matrix #program{gap:6px;min-height:72px;flex-wrap:wrap;align-content:center;padding:8px 0 2px}
  #matrix #program #mPlay{flex:1;max-width:none;min-width:0;display:flex;flex-direction:column;gap:4px;justify-content:center;align-items:center}
  #matrix #program #mPlay b{font-size:11px;max-width:100%}
  #matrix #program #mPlay span{font-size:9px}
  #matrix #program :is(#mBack,#mNext){min-width:32px;padding:0 7px;font-size:23px}
  #matrix #program #tease{font-size:10px;padding:0 8px}
- #matrixZoom{right:8px;bottom:8px}
- #matrixZoom button{min-width:31px;min-height:31px;padding:4px 7px}
  #matrixSignature{padding-bottom:20px}
  #matrixSignature b{font-size:22vw;top:49%;opacity:.7}
  #matrixSignature span{font-size:12px;padding:11px 22px}
