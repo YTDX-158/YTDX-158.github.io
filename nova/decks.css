@@ -47,3 +47,26 @@ body[data-quality='0'] .projector:before,body[data-quality='0'] .projector span{
 .aurora{position:absolute;inset:11% 6% 29% 47%;pointer-events:none;mix-blend-mode:screen}.aurora i{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px currentColor,0 0 22px 7px currentColor;animation:afterLight 3.4s both}.aurora i:before,.aurora i:after{content:'';position:absolute;left:50%;top:50%;pointer-events:none}.aurora i:before{width:15vw;height:45vh;transform:translate(-50%,-62%) skew(-13deg);background:radial-gradient(ellipse,currentColor,transparent 68%);animation:skyFold 1.7s both}.aurora i:after{width:72px;height:72px;border:1px solid currentColor;border-radius:50%;animation:skyRipple 1.25s ease-out both}.aurora b{position:absolute;top:50%;left:50%;height:1px;background:currentColor;transform-origin:left;box-shadow:0 0 7px currentColor}
 @keyframes afterLight{0%{opacity:.2}8%,60%{opacity:1}100%{opacity:0}}@keyframes skyFold{from{opacity:.74;scale:.2 1}to{opacity:0;scale:1.5 1}}@keyframes skyRipple{from{transform:translate(-50%,-50%) scale(.18)}to{transform:translate(-50%,-50%) scale(3.5);opacity:0}}
 @media(max-aspect-ratio:1/1){.aurora{inset:10% 6% 54%}.aurora i:before{width:29vw}}
+/* 选集与画幅相互独立。小屏给分工保留一行，使用两行时也不挤片名。 */
+.collections{display:flex;gap:clamp(10px,2vw,32px);margin-top:8px}
+.collections button{background:none;border:0;border-bottom:2px solid transparent;color:#a5c6da;font-size:14px;padding:9px 3px;min-height:38px}
+.collections button:is(:hover,[aria-pressed=true]){color:var(--ice);border-color:currentColor}
+#index .facets{margin-top:8px}
+#index #files .caption small{display:block;margin:0;letter-spacing:.02em;font:12px/1.4 system-ui;color:#c7ebf7}
+@media(max-width:700px){
+ .collections{justify-content:space-between;margin-top:3px;gap:3px}.collections button{flex:1;padding:8px 0;min-height:40px;font-size:13px}
+ #index #files .caption{grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ #index #files .caption small{font-size:11px;white-space:normal;line-height:1.35}
+ #index[data-format=grid] #files .caption{background:linear-gradient(transparent 31%,#02102070 56%,#020918f7 96%)}
+ #index .select button,#index .formats button,#index select,#clearAll{min-height:40px}
+ #quick{touch-action:pan-x;overscroll-behavior-x:contain}
+}
+/* 每片只保存色相，靠同一片渐变反射到放映屏四周。 */
+#reel::before{content:'';position:absolute;inset:7% 0 20%;pointer-events:none;color:var(--spill);opacity:.42;background:radial-gradient(ellipse 48% 46% at 50% 45%,currentColor,transparent),radial-gradient(ellipse 39% 9% at 50% 69%,currentColor,transparent)}
+body:not(.still,[data-quality='0']) #reel::before{transition:color .52s ease}
+body[data-quality='0'] #reel::before{opacity:.22}
+body:not([data-view=home],[data-view=atlas],[data-phenomenon=rain]) #comets{display:none}
+body:not([data-phenomenon=rain]) #comets i:nth-child(n+4){display:none}
+#sky .starNode.flagship:enabled b{box-shadow:0 0 14px #ffcb707d,inset 0 0 1px #fff6d5}
+body:has(#player[open]) :is(.world,main) *{animation-play-state:paused!important}
+#passageFx .identityScan{left:7%;width:43%;height:11vh;background:linear-gradient(transparent,#5edaff1f 95%,#b9faff);mask:linear-gradient(90deg,transparent,#000 30% 65%,transparent)}

@@ -108,9 +108,10 @@ function mountModels(){
     c+=detail*rim*vec3(.31,.62,.9)*smoothstep(-.56,.43,sunlight);
     gl_FragColor=vec4(c*exposure,1.);}`});
   const globe=mesh(obj,planetGeo,mat,0,0,0);
-  if(f.detail||i%8===5){
-   const hoop=halo(obj,i===0?gold:neon,0,0,0,1.38,.028);hoop.rotation.set(1.27,.3,.4);
+  if(isCore(f)||i%8===5){
+   const hoop=halo(obj,isCore(f)?gold:neon,0,0,0,1.38,isCore(f)?.052:.028);hoop.rotation.set(1.27,.3,.4);
    halo(obj,alloy,0,0,0,1.29,.018).rotation.copy(hoop.rotation);
+   if(isCore(f))halo(obj,neon,0,0,0,1.56,.019).rotation.set(1.03,-.36,-.77);
   }
   const moon=i%8!==4&&ball(obj,i%8===2?tangerine:alloy,1.32,.46,.12,i%8===2?.32:.12,i%8===2?.32:.12,i%8===2?.32:.12);
   return {obj,globe,f,moon,spin:.13+(i*7%11)*.014};
@@ -158,6 +159,12 @@ function mountModels(){
     }else if(cruise&&idle&&!bot.dataset.interest&&$('#coach').hidden&&!bot.matches(':hover')){
      const t=near||Math.max(0,1-Math.abs(ship.position.x/innerWidth-.61)*3.9);
      yaw+=(Math.atan2(ship.position.x-x,innerWidth*.51)-yaw)*t;pitch+=(-.48-pitch)*t;
+    }
+    // 离开首页后，小仰的待机方向跟随舱室；操作和表情优先。
+    if(idle&&!bot.dataset.interest&&$('#coach').hidden&&!bot.matches(':hover')&&view!=='home'){
+     const glance=Math.pow(.5+.5*Math.cos(clock3*.76),5);
+     if(view==='reel'){yaw-=.32*glance;pitch-=.22*glance;roll=.08*Math.sin(clock3*.83)}
+     if(view==='bio')roll=.09*glance;
     }
     if(held)roll=.21*Math.sin(clock3*16);
     if(bot.dataset.interest==='dizzy')roll+=.36*Math.sin(clock3*11);

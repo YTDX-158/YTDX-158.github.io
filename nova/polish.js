@@ -3,7 +3,7 @@
 (()=>{
  const menu=$('#quality'),tier=$('#tier'),names=['流畅','均衡','高','极致'];
  let current=-1,stamp=0,frames=0,slow=0,fast=0,check=0;
- const baseline=()=>navigator.connection?.saveData?0:matchMedia('(pointer:coarse)').matches?1:2;
+ const baseline=()=>navigator.connection?.saveData||navigator.deviceMemory<=2?0:matchMedia('(pointer:coarse)').matches||navigator.hardwareConcurrency<=4?1:2;
  function apply(n){
   const auto=menu.value==='auto';tier.textContent=auto?'当前 · '+names[n]:'';
   stamp=0;frames=slow=fast=0;
@@ -49,7 +49,7 @@
 (()=>{
  const chain=$('#chain'),restart=$('#restartFilm'),next=$('#upNext'),buffer=$('#buffer');
  let film=null,advance=false,left=0,continuous=false,saved=0,delay,timer,mark=0;
- const feature=$('#showcase'),doubleBill=films.filter(f=>studies.some(s=>s[0]===f.detail));
+ const feature=$('#showcase'),doubleBill=picks.filter(f=>isCore(f)&&studies.some(s=>s[0]===f.detail));
  const finish=$('#afterFilm'),behind=$('#behind');let restoreChain=null;
  feature.hidden=doubleBill.length<2;
  feature.onclick=()=>{
@@ -128,6 +128,7 @@
   if(Math.abs(dy)>68&&Math.abs(dy)>2*Math.abs(dx)&&player.open&&!document.fullscreenElement){if(e.cancelable)e.preventDefault();play(queue,current+(dy<0?1:-1))}
  },{passive:false});
  video.addEventListener('touchcancel',()=>swipe=null);
+ for(const name of ['room','motionchange','resize'])addEventListener(name,()=>{$('.returnLight')?.remove();player.launchBox=null});
  // 原生 close 也能走同一条清理路径；回到原来的星点或片卡。
  let lastExit=-Infinity;
  player.addEventListener('close',()=>{
@@ -138,10 +139,15 @@
   if(target?.isConnected&&target.offsetWidth){
    if(rapid||target.id==='survey'){target.focus({preventScroll:true});return}
    if(motion&&last&&player.entryFilm===last&&body.dataset.quality!=='0'){
-    const r=target.getBoundingClientRect(),thumb=artwork(last);thumb.className='returnLight';body.append(thumb);
-    const dx=r.left+r.width/2-innerWidth/2,dy=r.top+r.height/2-innerHeight/2;
-    const flightBack=thumb.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:.66},{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+Math.min(.9,r.width/thumb.offsetWidth)+')',opacity:0}],{duration:380,easing:'cubic-bezier(.22,.67,.31,1)'});
-    flightBack.onfinish=flightBack.oncancel=()=>thumb.remove();
+    const r=(target.querySelector('.matrixFrame')||target).getBoundingClientRect(),box=player.launchBox;
+    if(box?.width&&box.height&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth){
+     const thumb=artwork(last);thumb.className='returnLight';
+     Object.assign(thumb.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px',height:box.height+'px',transformOrigin:'0 0',objectFit:'cover'});
+     body.append(thumb);
+     const end='translate('+(r.left-box.left)+'px,'+(r.top-box.top)+'px) scale('+r.width/box.width+','+r.height/box.height+')';
+     const flightBack=thumb.animate([{transform:'none',opacity:.87},{transform:end,opacity:.8,offset:.88},{transform:end,opacity:0}],{duration:355,easing:'cubic-bezier(.22,.67,.31,1)'});
+     flightBack.onfinish=flightBack.oncancel=()=>thumb.remove();
+    }
    }
    if(motion)target.animate([{filter:'brightness(1.6)',scale:'1.06'},{filter:'brightness(1)',scale:'1'}],{duration:480,easing:'ease-out'});target.focus({preventScroll:true})}
  },true);

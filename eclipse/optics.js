@@ -136,11 +136,12 @@ const optics=(()=>{
   if(r>.145&&r<.79){
    vec2 q=rot(-.69*orbitView.y-orbitView.z)*p;
    float grain=noise(q*9.4)+.46*noise(q*23.)+.21*noise(q*56.);
-   float lane=sin(2.*atan(q.y,q.x)+5.6*log(r+.03)+1.9*(grain-.8));
+   float lane=sin(2.*atan(q.y,q.x)+5.6*log(r+.03)+1.9*(grain-.8)+.16*sin(t*.47-18.*r));
    float veil=smoothstep(.15,.32,r)*(1.-smoothstep(.44,.79,r));
    float cloud=smoothstep(.34,1.29,grain)*smoothstep(-.36,.99,lane);
    vec3 tint=mix(vec3(.07,.58,.86),vec3(.58,.23,.94),smoothstep(-.38,.38,q.x+.28*q.y));
-   mist+=tint*veil*(cloud*.43+.12*exp(-abs(lane-.48)*9.)*grain);
+   float dust=smoothstep(1.21,1.54,grain)*smoothstep(.65,.98,lane);
+   mist+=tint*veil*(cloud*.43+.12*exp(-abs(lane-.48)*9.)*grain+dust*.29);
   }
   // 将快速旋臂限定在内盘，避免它的余光盖过外侧慢速星云。
   float inner=1.-smoothstep(.18,.34,r);
@@ -185,7 +186,11 @@ const optics=(()=>{
    vec2 spot=rot(.446)*(imageOf(crystal)-rig.xy)*vec2(1.61,2.68);vec2 d=lens-spot;
    col+=mask*mix(ice,pink,.5+.5*sin(a*3.))*(.15*exp(-18.*dot(d,d))+.34*exp(-47.*length(d)))*smoothstep(-.12,.44,sin(a));
   }
-  if(mask>0.)col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56);
+  if(mask>0.){
+   float gleam=1.-smoothstep(.0,.32,abs(lens.x+.34*lens.y+1.6*cos(.34*t)));
+   col+=texture2D(sky,reflectUV).bgr*mask*(.38+.4*focus+energy*.56+.25*gleam);
+   col+=ice*mask*gleam*.065;
+  }
   }
   // 四种光照使用同一份原画，亮度主要作用于轮廓亮部和地平线。
   vec3 sun=solar<.5?vec3(1.,.59,.29):solar<1.5?vec3(.55,.89,1.):solar<2.5?vec3(1.,.25,.13):vec3(.29,.47,1.);

@@ -92,6 +92,10 @@ function createMatrixDeck(){
    arc.push(arc[j-1]+Math.hypot((x-u)*(tall?1.6:1),(y-v)*(tall?1:1.6)));u=x;v=y;
   }
   track={a,rise,depth,tall,arc,slots:[]};
+  // 两条斜椭圆在长轴、短轴各交两次。光点独立于缩略图，不参与命中。
+  const cross=a*depth/Math.hypot(rise,depth),tracks=$('#twinTracks');
+  tracks.style.setProperty('--cross-x',(tall?depth:cross)+'px');
+  tracks.style.setProperty('--cross-y',(tall?cross:depth)+'px');
   // 两环轮流分配作品，余位在各自轨道上等距留白。
   const order=[[],[]],empty=[];
   for(let ring=0;ring<2;ring++){
@@ -156,7 +160,7 @@ function createMatrixDeck(){
  }
  function tick(now){
   raf=0;if(!last)last=now;
-  if(now-last>=30){phase=(phase+Math.min(80,now-last)/5200)%half;last=now;placeRing()}
+  if(now-last>=Math.max(30,novaInterval(now))){phase=(phase+Math.min(80,now-last)/5200)%half;last=now;placeRing()}
   spin();
  }
  focus.onclick=()=>{if(performance.now()>=blockedUntil)play(films,active)};
@@ -257,11 +261,13 @@ function createMatrixDeck(){
  addEventListener('before-show',leave);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else{spin();preview()}});
  player.addEventListener('close',()=>{if(view==='matrix'){mark();spin();preview()}});
- function snapshot(){return {layout,active,matrixExpanded:expanded,matrixScroll:surface.scrollTop,matrixPhase:phase}}
+ function snapshot(){return {layout,active,matrixExpanded:expanded,matrixScroll:surface.scrollTop,matrixPhase:phase,matrixFilm:films[active]?.video}}
  function restore(s){
   const next=s.layout==='burst'?'wall':s.layout;
   if(!['wall','circle','type'].includes(next))return;
-  leave();layout=next;active=Math.max(0,Math.min(Number(s.active)||0,films.length-1));expanded=!!s.matrixExpanded;
+  leave();layout=next;
+  const at=films.findIndex(f=>f.video===s.matrixFilm);
+  active=at>=0?at:Math.max(0,Math.min(Number(s.active)||0,films.length-1));expanded=!!s.matrixExpanded;
   if(Number.isFinite(s.matrixPhase))phase=(s.matrixPhase%half+half)%half;
   arrangeWall();if(isGrid())surface.scrollTop=Number(s.matrixScroll)||0;preview();
  }

@@ -115,3 +115,15 @@ body.still #matrix :is(.cell,#tiles){transition:none}
  #matrix #program{min-height:51px}#matrix #program>button{height:36px}
  #matrix .reelTop{min-height:34px;padding:2px 0}
 }
+/* 光点贴着交点，播放、拖拽、低画质和静态模式都不循环。 */
+#twinTracks b{position:absolute;left:50%;top:50%;width:clamp(46px,6vw,100px);aspect-ratio:1;translate:-50% -50%;opacity:.6;background:radial-gradient(ellipse 50% 4%,#edffff,transparent),radial-gradient(ellipse 4% 36%,#dafaff,transparent),radial-gradient(circle,#fff 1%,#91eaffb3 4%,#927dff48 19%,transparent 58%)}
+#twinTracks b:nth-of-type(1){margin-left:var(--cross-x)}
+#twinTracks b:nth-of-type(2){margin-left:calc(-1 * var(--cross-x));animation-delay:-2.6s}
+#twinTracks b:nth-of-type(3){margin-top:var(--cross-y);animation-delay:-1.3s}
+#twinTracks b:nth-of-type(4){margin-top:calc(-1 * var(--cross-y));animation-delay:-3.9s}
+body:not(.still,[data-quality='0']) #twinTracks b{animation-name:crossPulse;animation-duration:5.2s;animation-iteration-count:infinite}
+@keyframes crossPulse{0%,25%,100%{opacity:.27;transform:scale(.64)}9%{opacity:1;transform:scale(1.12)}}
+body:not(.still,[data-quality='0']) #matrixSignature:not([hidden])::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse closest-side,transparent 49%,#89f8ff44 65%,#738eff17 74%,transparent 80%);animation:sealWave 1.25s .52s ease-out both}
+@keyframes sealWave{0%{opacity:0;transform:scale(.1)}28%{opacity:.86}100%{opacity:0;transform:scale(1.45)}}
+body:has(#player[open]) #matrix *,#matrix[data-dragging] #twinTracks b{animation-play-state:paused!important}
+body[data-quality='0'] #twinTracks b{display:none}

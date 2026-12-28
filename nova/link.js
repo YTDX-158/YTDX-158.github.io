@@ -90,7 +90,7 @@ function sweep(el,frames,ms,delay=0){
 function shouldTravel(to){return !arrivals.has(to)&&body.dataset.quality!=='0'&&performance.now()-lastChange>=800}
 function sceneShift(from,to,back=false,land=false){
  clearShifts();const now=performance.now(),quick=now-lastChange<800||body.dataset.quality==='0'||(arrivals.has(to)&&!land);
- const ms=quick?185:arrivals.has(to)||back||land?395:825;arrivals.add(to);lastChange=now;
+ const ms=quick?185:arrivals.has(to)||back||land?395:560;arrivals.add(to);lastChange=now;
  if(!motion||from===to)return;
  const root=$('#passageFx'),reverse=to==='home'||back,theme=reverse?from:to;
  if(quick){sweep($('#'+to),[{opacity:.72},{opacity:1}],165);return}
@@ -113,6 +113,7 @@ function sceneShift(from,to,back=false,land=false){
   }
  }else{
   line(theme==='lab'?'sweepGrid':'sweepLine',[{transform:'translateY(-10%)',opacity:0},{opacity:.83,offset:.23},{transform:'translateY(106vh)',opacity:0}]);
+  if(to==='bio')line('identityScan',[{transform:'translateY(5vh)',opacity:0},{opacity:.8,offset:.26},{transform:'translateY(85vh)',opacity:0}],530);
   const items=to==='bio'?$$('.bioBox article,.bioBox h3'):to==='lab'?$$('#labtabs button'):[];
   items.slice(0,7).forEach((el,i)=>sweep(el,[{opacity:0,transform:'translateX(18px)'},{opacity:1,transform:'none'}],ms*.55,i*32));
  }
@@ -168,7 +169,8 @@ for(const e of ['before-show','motionchange','leaveHome'])addEventListener(e,cle
   if(!motion||body.dataset.quality==='0')return;
   if(!prior){
    const open=view==='atlas'?['circle(4% at 50% 50%)','circle(76% at 50% 50%)']:view==='reel'?['inset(47% 0)','inset(0)']:['inset(12% 12% round 14px)','inset(0 round 0px)'];
-   sweep(frame,[{clipPath:open[0]},{clipPath:open[1]}],370);return;
+   if(view==='atlas')sweep(frame,[{boxShadow:'0 0 66px 12px #94faffb0'},{boxShadow:'0 0 0 0 transparent'}],490);
+   sweep(frame,[{clipPath:open[0]},{clipPath:open[1]}],view==='matrix'?240:370);return;
   }
   const old=prior;prior=null;
   if(veil)veil.style.backgroundImage='url("'+poster(e.detail)+'")';

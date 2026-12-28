@@ -24,8 +24,8 @@ const coverObserver=typeof IntersectionObserver==='function'?new IntersectionObs
   coverObserver.unobserve(target);target.prepend(artwork(target.novaFilm,false,true));
  }
 },{root:$('#index'),rootMargin:'210px 0px'}):null;
-function card(f,group,i,cls){const b=make('button',cls+(f.vertical?' portrait':'')),cap=make('span','caption');cap.append(make('strong','',f.title),make('time','',f.duration));b.novaFilm=f;if(cls==='file'&&coverObserver&&group.length>6)coverObserver.observe(b);else b.append(artwork(f,cls==='file',true));b.append(make('span','n',pad(all.indexOf(f)+1)),cap,make('span','icon','▶'));window.paintProgress?.(b,f);b.title=f.title;b.setAttribute('aria-label','播放 '+f.title);b.onclick=()=>play(group,i);b.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;const box=b.getBoundingClientRect();b.style.setProperty('--ry',(10*(e.clientX-box.left)/box.width-5)+'deg');b.style.setProperty('--rx',(5-10*(e.clientY-box.top)/box.height)+'deg')};return b}
-$('#total').textContent=pad(all.length);$('#quick').append(...films.slice(0,5).map((f,i)=>card(f,films,i,'quick')));
+function card(f,group,i,cls){const b=make('button',cls+(f.vertical?' portrait':'')),cap=make('span','caption');cap.append(make('strong','',f.title),make('time','',f.duration));b.novaFilm=f;if(cls==='file'&&coverObserver&&group.length>6)coverObserver.observe(b);else b.append(artwork(f,cls==='file',true));b.append(make('span','n',pad(all.indexOf(f)+1)),cap,make('span','icon','▶'));window.paintProgress?.(b,f);b.title=f.title;b.setAttribute('aria-label','播放 '+f.title);b.onclick=()=>play(group,i,b);b.onpointermove=e=>{if(!motion||e.pointerType==='touch')return;const box=b.getBoundingClientRect();b.style.setProperty('--ry',(10*(e.clientX-box.left)/box.width-5)+'deg');b.style.setProperty('--rx',(5-10*(e.clientY-box.top)/box.height)+'deg')};return b}
+$('#total').textContent=pad(all.length);$('#quick').append(...picks.slice(0,5).map((f,i)=>card(f,picks,i,'quick')));
 const by=(f,k)=>k==='all'||(k==='tall')===!!f.vertical;
 function arrange(){const last=group[idx],q=$('#query').value.trim().toLowerCase(),found=(view==='atlas'?films:all).filter(f=>[f.title,f.type,f.credit,f.note].join(' ').toLowerCase().includes(q)&&(view!=='index'||!window.novaIndex||window.novaIndex.match(f)));group=found.filter(f=>by(f,filter));idx=Math.max(0,group.indexOf(last));
  for(const b of $$('[data-filter]')){b.setAttribute('aria-pressed',b.dataset.filter===filter);b.querySelector('b').textContent=pad(found.filter(f=>by(f,b.dataset.filter)).length)}
@@ -44,7 +44,8 @@ function rotate(delta=0,reset=false){
  const offset=phone?(f.vertical?46:69):Math.min(41,span/w*50+18);
  const ids=n>=5?[-2,-1,0,1,2]:n===4?[-1,0,1,2]:n===3?[-1,0,1]:n===2?[0,1]:[0];
  for(const d of ids){const k=(idx+d+n)%n,g=group[k];let b=tiles.get(g);
-  if(!b){b=make('button','panel'+(g.vertical?' portrait':''));b.append(artwork(g),make('span','icon','▶'));ring.append(b)}
+  if(!b){b=make('button','panel'+(g.vertical?' portrait':''));b.append(artwork(g,false,true),make('span','icon','▶'));ring.append(b)}
+  if(!d&&!b.dataset.full&&previews.has(g.cover)&&!navigator.connection?.saveData){b.dataset.full='1';const full=artwork(g);full.onload=()=>{if(b.isConnected&&b.classList.contains('current'))b.querySelector('img')?.replaceWith(full);else delete b.dataset.full}}
   b.novaFilm=g;window.paintProgress?.(b,g);next.set(g,b);b.classList.toggle('current',d===0);b.setAttribute('aria-label',(d?'切换至 ':'播放 ')+g.title);b.tabIndex=d? -1:0;b.onclick=()=>d?rotate(d):play(group,idx);
   const sign=Math.sign(d),a=Math.abs(d),style=b.style;
   // 横片缩成侧屏，给第二层留出独立的点击区域。
@@ -54,6 +55,7 @@ function rotate(delta=0,reset=false){
   style.setProperty('--dx',sign*(slot+(a-1)*outer)+'vw');style.setProperty('--dz',(-a*(phone?28:19))+'vw');style.setProperty('--rot',(-sign*(a===1?42:56))+'deg');style.setProperty('--o',[1,.92,.5][a]);style.setProperty('--lit',[1,.72,.42][a]);style.zIndex=5-a;
  }
  for(const [g,b] of tiles)if(!next.has(g))b.remove();tiles=next;
+ $('#reel').style.setProperty('--spill','hsl('+(f.hue??195)+' 84% 63%)');
  $('#step').textContent=pad(idx+1)+'　/　'+pad(n);$('#name').textContent=f.title;$('#info').textContent=[frameLabel(f),f.duration,f.type,f.credit].filter(Boolean).join('　·　');$('#prior').disabled=$('#after').disabled=n<2;
  if(delta){sound.cue('slide',delta);if(motion){flight.warp(.23);gsap.fromTo('#name,#info',{x:delta*16,opacity:.25},{x:0,opacity:1,duration:.32,overwrite:true})}}
 }
@@ -81,7 +83,10 @@ function go(to,initial=false){
  if(!initial&&view==='home'&&motion&&['reel','atlas'].includes(to)&&canDepart()){depart(to);return}
  const origin=view;if(motion&&!initial)window.dispatchEvent(new CustomEvent('departRoom',{detail:{origin,to}}));view=to;body.dataset.view=to;for(const page of $$('.screen'))page.hidden=page.id!==to;
  for(const b of $$('nav button')){if(b.dataset.go===to)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
- optics.wake();if(to==='reel'||to==='index'||to==='atlas'){if(to!=='index')$('#query').value='';arrange()}
+ optics.wake();if(to==='reel'||to==='index'||to==='atlas'){if(to!=='index')$('#query').value='';
+  // 首次进入独立片库从代表作开始；重访由 itinerary 恢复各舱的选择和筛选。
+  if(origin!==to){filter='all';group=all;idx=0}
+  arrange()}
  window.dispatchEvent(new CustomEvent('room',{detail:{origin,to,initial}}));$('#tips').textContent=words[to];sound.refresh();if(initial)return;
  window.itinerary?.entered();
  sound.cue('room');sceneShift(origin,to,false);
@@ -89,19 +94,33 @@ function go(to,initial=false){
 }
 for(const b of $$('[data-go]'))b.onclick=()=>go(b.dataset.go);
 let cooldown=0;addEventListener('wheel',e=>{if(e.ctrlKey||player.open||inTransit||e.target.closest('#quick,#observatory')||performance.now()<cooldown)return;const dy=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(Math.abs(dy)<5)return;if(view==='home'&&dy>0){go('reel');cooldown=performance.now()+950}else if(view==='reel'){rotate(Math.sign(dy));cooldown=performance.now()+490}},{passive:true});
-function play(items,k){
+// 触屏不一定把焦点交给按钮，按真实片源找回本次播放的画面。
+function sourceCard(f){
+ if(view==='atlas')return nearView()?$('#survey'):points.find(p=>p.film===f)?.el;
+ if(view==='matrix')return $('#ringFocus').hidden?Array.from($('#tiles').children).find(b=>b.novaFilm===f):$('#ringFocus');
+ if(view==='reel')return tiles.get(f);
+ if(view==='home')return null;
+ return view==='index'?Array.from($('#files').children).find(b=>b.novaFilm===f):null;
+}
+function play(items,k,trigger){
  if(!items.length)return;window.dispatchEvent(new Event('before-show'));queue=items;current=(k+queue.length)%queue.length;const f=queue[current];
  if(player.open)window.swapFrame?.();
- const opening=!player.open,origin=view==='atlas'?(nearView()?$('#survey'):points[idx]?.el):document.activeElement?.closest('.file,.panel,.quick,.cell,#lensPlay')||(view==='reel'?$('.panel.current'):null);
- if(opening){player.returnTarget=origin;player.entryFilm=f}
+ const opening=!player.open,origin=opening?(trigger===undefined?sourceCard(f):trigger):null;
+ if(opening){player.returnTarget=origin;player.entryFilm=f;player.launchBox=null}
  if(opening){player.showModal();sound.refresh()}
  player.style.setProperty('--light','url("'+new URL(poster(f),document.baseURI).href+'")');
  video.pause();player.classList.toggle('tall',!!f.vertical);player.scrollTop=0;
  $('#title').textContent=f.title;$('#credits').textContent=[f.duration,f.type,f.credit].filter(Boolean).join(' · ');$('#notes').textContent=f.note||'';
- $('#prev').disabled=$('#next').disabled=queue.length===1;$('#details').hidden=!f.detail;if(f.detail)$('#details').href='work/'+f.detail+'.html';$('#error').hidden=true;window.dispatchEvent(new CustomEvent('filmchange',{detail:f}));video.poster=poster(f);video.src=source(f);$('#error a').href=video.src;if(motion&&opening){
-  const box=player.getBoundingClientRect(),src=view==='atlas'&&nearView()?sky.getBoundingClientRect():origin?.getBoundingClientRect();
-  const x=src?src.x+src.width/2-box.left-box.width/2:0,y=src?src.y+src.height/2-box.top-box.height/2:0;
-  gsap.fromTo(player,{x,y,opacity:.4,scale:src?Math.min(.83,src.width/box.width):.84},{x:0,y:0,opacity:1,scale:1,ease:'power3.out',duration:view==='atlas'&&nearView()?.26:.48,clearProps:'opacity,transform',overwrite:true})}
+ $('#prev').disabled=$('#next').disabled=queue.length===1;$('#details').hidden=!f.detail;if(f.detail)$('#details').href='work/'+f.detail+'.html';$('#error').hidden=true;window.dispatchEvent(new CustomEvent('filmchange',{detail:f}));video.poster=poster(f);video.src=source(f);$('#error a').href=video.src;if(motion&&opening&&body.dataset.quality!=='0'){
+  const screen=$('#projection').getBoundingClientRect();player.launchBox=screen;
+  const src=view==='atlas'&&nearView()?sky.getBoundingClientRect():(origin?.querySelector('.matrixFrame')||origin)?.getBoundingClientRect();
+  const visible=src&&src.width&&src.bottom>0&&src.right>0&&src.left<innerWidth&&src.top<innerHeight;
+  const box=player.getBoundingClientRect(),sx=visible?Math.min(.9,src.width/Math.max(1,screen.width)):.88;
+  const sy=visible&&view==='matrix'?Math.min(.9,src.height/Math.max(1,screen.height)):sx;
+  const centerX=box.left+box.width/2,centerY=box.top+box.height/2;
+  const x=visible?src.left+src.width/2-centerX-(screen.left+screen.width/2-centerX)*sx:0;
+  const y=visible?src.top+src.height/2-centerY-(screen.top+screen.height/2-centerY)*sy:0;
+  gsap.fromTo(player,{x,y,opacity:.55,scaleX:sx,scaleY:sy},{x:0,y:0,opacity:1,scaleX:1,scaleY:1,ease:'power3.out',duration:view==='atlas'&&nearView()?.26:.43,clearProps:'opacity,transform',overwrite:true})}
  const start=$('#startFilm');start.hidden=true;
  const begin=()=>video.play().catch(e=>{
   if(!player.open||queue[current]!==f||e.name==='AbortError')return;
@@ -112,7 +131,17 @@ function play(items,k){
 video.addEventListener('play',()=>$('#startFilm').hidden=true);
 $('#next').onclick=()=>play(queue,current+1);$('#prev').onclick=()=>play(queue,current-1);$('#close').onclick=()=>player.close();player.onclick=e=>{let r=player.getBoundingClientRect();if(e.target===player&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))player.close()};
 video.onerror=()=>{if(player.open&&video.hasAttribute('src'))$('#error').hidden=false};player.onclose=()=>{if(player.open)return;gsap.killTweensOf(player);player.style.removeProperty('transform');player.style.removeProperty('opacity');video.pause();video.removeAttribute('src');video.removeAttribute('poster');video.load();queue=[];sound.refresh();if(view==='atlas'){selectStar(idx);points.forEach(p=>p.el.classList.toggle('lit',!!p.film&&watched.has(identity(p.film))));resumeOrbit()}};
-$('#lucky').onclick=()=>{if(!bag.length){bag=films.map((_,i)=>i);for(let i=bag.length-1;i>0;i--){let k=Math.floor(Math.random()*(i+1));[bag[i],bag[k]]=[bag[k],bag[i]]}if(bag.length>1&&bag.at(-1)===prevPick)bag.unshift(bag.pop())}prevPick=bag.pop();play(films,prevPick)};
+// 每轮先无重复抽完精选，再留一次全库探索机会。下一部沿用本轮片单。
+$('#lucky').onclick=()=>{
+ if(!bag.length){
+  bag=(picks.length?picks:films).slice();
+  for(let i=bag.length-1;i>0;i--){const k=Math.floor(Math.random()*(i+1));[bag[i],bag[k]]=[bag[k],bag[i]]}
+  if(bag.length>1&&bag.at(-1)===prevPick)bag.unshift(bag.pop());
+  const rest=films.filter(f=>!f.pick);
+  if(picks.length&&rest.length)bag.unshift(rest[Math.floor(Math.random()*rest.length)]);
+ }
+ prevPick=bag.pop();const list=prevPick?.pick?picks:films;play(list,list.indexOf(prevPick));
+};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||player.open)return;if(e.target.matches('input,select')){if(e.key==='Escape')e.target.blur();return}
  if(inTransit){if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();arrive()}return}
  if(e.key==='Escape'){if(body.classList.contains('surveying')){$('#survey').click();return}if(view==='atlas'&&focusDepth>0){resetView();return}if(!$('#observatory').hidden||!$('#coach').hidden){$('#observatory').hidden=$('#coach').hidden=true;$('#phase').setAttribute('aria-expanded','false');return}go(view==='limen'?'atlas':'home');return}
@@ -249,7 +278,7 @@ function plot(){if(view!=='atlas'||!skyBox)return;alignSky();
  for(const p of points){
   const [x,y,k,z]=project(p.radius,phaseOf(p),p.band);
   const dist=Math.hypot(x-centerX,y-centerY)/span,behind=z<0&&dist<.061;
-  p.x=x;p.y=y;p.depth=z;p.k=k*(1+.39*z);p.shade=(.92+.47*z)*(1-(p===active?0:.35*focusDepth));
+  p.x=x;p.y=y;p.depth=z;p.k=k*(1+.39*z)*(p.film&&isCore(p.film)?1.13:1);p.shade=(.92+.47*z)*(1-(p===active?0:.35*focusDepth));
   p.el.style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%) scale('+p.k+')';
   const layer=p===active&&focusDepth>.5&&z>0?95:Math.round(52+70*z);
   if(p.z!==layer){p.z=layer;p.el.style.zIndex=layer}
@@ -327,7 +356,7 @@ function refreshAtlas(){
   const el=make('button','starNode'),label=pad(id);
   el.append(make('b','',label));el.disabled=!film;
   if(film){
-   el.classList.toggle('award',film.note?.includes('三等奖')||false);el.classList.toggle('flagship',!!film.detail);el.title=film.title;el.setAttribute('aria-label','星点 '+label+' '+film.title);el.classList.toggle('lit',watched.has(identity(film)));
+   el.classList.toggle('award',film.note?.includes('三等奖')||false);el.classList.toggle('flagship',isCore(film));el.title=film.title;el.setAttribute('aria-label','星点 '+label+' '+film.title);el.classList.toggle('lit',watched.has(identity(film)));
    window.paintProgress?.(el,film);el.append(make('span','',film.title));el.onclick=()=>{selectStar(i,true)};
   }else el.setAttribute('aria-label','星点 '+label+' 暂无作品');
   $('#stars').append(el);points.push({el,film,...places[(i*step)%n]});

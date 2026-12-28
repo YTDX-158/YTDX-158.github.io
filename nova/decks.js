@@ -6,7 +6,14 @@ window.novaIndex=(()=>{
  const roles={'独立创作':/独立/,'团队协作':/团队|协作/,'剪辑':/剪辑/,'调色':/调色/};
  for(const name of new Set(all.map(f=>f.type).filter(Boolean)))kind.add(new Option(name,name));
  for(const [name,re] of Object.entries(roles))if(all.some(f=>re.test([f.credit,f.note].join(' '))))duty.add(new Option(name,name));
+ const tabs=$$('.collections button');let collection='all';
+ function choose(key){
+  collection=key;
+  for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.set===key);
+ }
+ for(const b of tabs)b.onclick=()=>{choose(b.dataset.set);arrange()};
  function match(f){
+  if(collection==='picks'&&!f.pick||collection==='practice'&&f.type!=='剪辑练习')return false;
   const s=seconds(f);
   return (!kind.value||kind.value===f.type)&&(!duty.value||roles[duty.value].test([f.credit,f.note].join(' ')))&&
    (!duration.value||duration.value===(s<60?'short':s<180?'mid':'long'));
@@ -16,15 +23,15 @@ window.novaIndex=(()=>{
   $('#totalLine').textContent=items.length+' / '+all.length+' 部　·　横屏 '+(items.length-v-s)+'　竖屏 '+v+(s?'　方形 '+s:'')+'　·　总时长 '+Math.floor(t/60)+':'+pad(t%60);
   files.classList.toggle('compact',items.length<=6);
   for(const card of files.children){const f=card.novaFilm;
-   card.querySelector('.caption').append(make('small','', [f.type,f.credit].filter(Boolean).join('　/　')));
+   card.querySelector('.caption').append(make('small','', [f.type,f.credit==='剪辑'&&f.type==='剪辑练习'?'':f.credit].filter(Boolean).join(' · ')));
   }
  }
  function format(mode){shelf.dataset.format=mode==='list'?'list':'grid';for(const b of $$('.formats button'))b.setAttribute('aria-pressed',b.dataset.format===shelf.dataset.format)}
  for(const b of $$('.formats button'))b.onclick=()=>format(b.dataset.format);
  for(const el of [kind,duty,duration])el.onchange=arrange;
  $('#clearAll').onclick=()=>{$('#query').value='';filter='all';restore();arrange()};
- function snapshot(){return [kind.value,duty.value,duration.value,shelf.dataset.format]}
- function restore([type='',role='',time='',mode=shelf.dataset.format]=[]){kind.value=type;duty.value=role;duration.value=time;format(mode)}
+ function snapshot(){return [kind.value,duty.value,duration.value,shelf.dataset.format,collection]}
+ function restore([type='',role='',time='',mode=shelf.dataset.format,set='all']=[]){choose(set);kind.value=type;duty.value=role;duration.value=time;format(mode)}
  format('grid');return {match,paint,snapshot,restore};
 })();
 if(view==='index')arrange();
